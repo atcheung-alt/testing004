@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth";
+import { currentAccountEmail } from "@/lib/quotationAuthor";
 import { computeTotals, round2 } from "@/lib/calculations";
 import { computeDueDate, documentDefaultsFrom, itemCreateFrom } from "@/lib/document-helpers";
 import { nextDocumentNumber } from "@/lib/numbering";
@@ -103,6 +104,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       reminder: defaults.reminder,
       language: defaults.language,
       paymentDueDays: defaults.paymentDueDays,
+      createdByEmail: await currentAccountEmail(),
       taxRate: 0,
       discount: 0,
       subtotal: totals.subtotal,

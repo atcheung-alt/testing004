@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { nextDocumentNumber } from "@/lib/numbering";
 import { computeDueDate } from "@/lib/document-helpers";
 import { logActivity } from "@/lib/activity";
+import { loadCreatorEmail } from "@/lib/quotationAuthor";
+import { isValidEmail } from "@/lib/settings";
 
 /**
  * Create the invoice for a quotation and lock the quotation as CONVERTED.
@@ -25,6 +27,10 @@ export async function convertQuotationToInvoice(
     return quotation.invoice;
   }
 
+  const storedCreator = quotation.createdByEmail?.trim() || "";
+  const creatorEmail = isValidEmail(storedCreator)
+    ? storedCreator
+    : (await loadCreatorEmail("quotation", quotation.id)).trim();
   const number = await nextDocumentNumber("invoice");
   // Set explicitly (rather than relying on the schema's `@default(now())`)
   // so issueDate and the due-date calculation below are based on the exact
@@ -58,7 +64,7 @@ export async function convertQuotationToInvoice(
         subtotal: quotation.subtotal,
         taxAmount: quotation.taxAmount,
         total: quotation.total,
-        createdByEmail: quotation.createdByEmail,
+        createdByEmail: isValidEmail(creatorEmail) ? creatorEmail : "",
         items: {
           create: quotation.items.map((item) => ({
             name: item.name,

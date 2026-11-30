@@ -4,7 +4,7 @@ import { getPublicRecruitmentView } from "@/lib/publicRecruitment";
 import { getClientIp } from "@/lib/signing";
 import { logActivity } from "@/lib/activity";
 import { sendDocumentEmail } from "@/lib/mailer";
-import { creatorCopy } from "@/lib/recordFiles";
+import { creatorCopyResolved } from "@/lib/recordFiles";
 import { COMPANY } from "@/lib/company";
 import { buildRecruitmentAgreementPdf } from "@/lib/pdf/build";
 
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
       );
       await sendDocumentEmail({
         to: recipients.length ? recipients : COMPANY.email || "",
-        cc: creatorCopy(agreement.createdByEmail, recipients),
+        cc: await creatorCopyResolved(agreement.createdByEmail, recipients, "recruitment", agreement.id),
         subject: `Signed: Recruitment Agreement ${updated.number}`,
         body: `Dear ${signerName},
 

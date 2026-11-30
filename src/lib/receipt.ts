@@ -4,6 +4,7 @@ import { nextDocumentNumber } from "@/lib/numbering";
 import { buildReceiptPdf } from "@/lib/pdf/build";
 import { isValidEmail, receiptEmailContent } from "@/lib/settings";
 import { sendDocumentEmail } from "@/lib/mailer";
+import { creatorCopyResolved } from "@/lib/recordFiles";
 import { syncInvoiceRecordToDrive } from "@/lib/driveSync";
 import { logActivity } from "@/lib/activity";
 
@@ -50,8 +51,11 @@ export async function ensureReceiptForInvoice(
         customerName: invoice.customerName,
         companyName: COMPANY.shortName || COMPANY.name,
       });
+      const to = invoice.customerEmail as string;
+      const copy = await creatorCopyResolved(invoice.createdByEmail, [to], "invoice", invoice.id);
       await sendDocumentEmail({
-        to: invoice.customerEmail as string,
+        to,
+        cc: copy,
         subject,
         body,
         attachment: { filename: `${number}.pdf`, content: built.buffer },
@@ -61,7 +65,7 @@ export async function ensureReceiptForInvoice(
         documentId: invoice.id,
         type: "EMAIL_SENT",
         actor: "SYSTEM",
-        description: `Receipt ${number} emailed to ${invoice.customerEmail}`,
+        description: `Receipt ${number} emailed to ${to}${copy ? `, cc ${copy.join(", ")}` : ""}`,
       });
     } else if (!isValidEmail(invoice.customerEmail)) {
       emailWarning = "Receipt was generated, but the client has no valid email on file to notify.";

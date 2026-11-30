@@ -5,6 +5,7 @@ import { sendDocumentEmail } from "@/lib/mailer";
 import { isValidEmail } from "@/lib/settings";
 import { ensureSigningToken, signingUrlFor } from "@/lib/signing";
 import { logActivity } from "@/lib/activity";
+import { creatorCopyResolved } from "@/lib/recordFiles";
 import { COMPANY } from "@/lib/company";
 
 export const runtime = "nodejs";
@@ -48,7 +49,7 @@ export async function GET(request: NextRequest) {
       followUpSentAt: null,
       customerEmail: { not: null },
     },
-    select: { id: true, number: true, title: true, customerName: true, customerEmail: true, createdAt: true },
+    select: { id: true, number: true, title: true, customerName: true, customerEmail: true, createdByEmail: true, createdAt: true },
   });
 
   const cutoff = Date.now() - FOLLOW_UP_AFTER_DAYS * 24 * 60 * 60 * 1000;
@@ -90,8 +91,11 @@ ${signingUrl ? `To review and accept it online, please use the "Review & Sign On
 Best regards,
 ${COMPANY.name}`;
 
+      const to = q.customerEmail as string;
+      const copy = await creatorCopyResolved(q.createdByEmail, [to], "quotation", q.id);
       await sendDocumentEmail({
-        to: q.customerEmail as string,
+        to,
+        cc: copy,
         subject,
         body,
         attachment: { filename: `${q.number}.pdf`, content: built.buffer },
@@ -108,7 +112,7 @@ ${COMPANY.name}`;
         documentId: q.id,
         type: "EMAIL_SENT",
         actor: "SYSTEM",
-        description: `Follow-up reminder emailed to ${q.customerEmail} (not yet signed after ${FOLLOW_UP_AFTER_DAYS} days)`,
+        description: `Follow-up reminder emailed to ${to}${copy ? `, cc ${copy.join(", ")}` : ""} (not yet signed after ${FOLLOW_UP_AFTER_DAYS} days)`,
       });
 
       results.push({ number: q.number, sent: true });

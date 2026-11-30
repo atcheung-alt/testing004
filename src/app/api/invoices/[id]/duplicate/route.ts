@@ -4,6 +4,7 @@ import { nextDocumentNumber } from "@/lib/numbering";
 import { withParsedItems, computeDueDate } from "@/lib/document-helpers";
 import { logActivity } from "@/lib/activity";
 import { invoiceVisible } from "@/lib/documentAccess";
+import { currentAccountEmail } from "@/lib/quotationAuthor";
 import { loadCommissionMark, saveCommissionMark } from "@/lib/invoiceCommission";
 
 /**
@@ -55,6 +56,7 @@ export async function POST(_request: NextRequest, { params }: { params: { id: st
       reminder: original.reminder,
       language: original.language,
       paymentDueDays: original.paymentDueDays,
+      createdByEmail: await currentAccountEmail(),
       taxRate: original.taxRate,
       discount: original.discount,
       subtotal: original.subtotal,

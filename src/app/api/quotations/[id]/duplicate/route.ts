@@ -5,6 +5,7 @@ import { withParsedItems } from "@/lib/document-helpers";
 import { generateSigningToken } from "@/lib/signing";
 import { logActivity } from "@/lib/activity";
 import { quotationVisible } from "@/lib/documentAccess";
+import { currentAccountEmail } from "@/lib/quotationAuthor";
 
 /**
  * Duplicate a quotation: same customer info and line items, a fresh
@@ -57,6 +58,7 @@ export async function POST(_request: NextRequest, { params }: { params: { id: st
       taxAmount: original.taxAmount,
       total: original.total,
       preparedBy: original.preparedBy,
+      createdByEmail: await currentAccountEmail(),
       shareMode: original.shareMode,
       shares: {
         create: original.shares.map((share) => ({

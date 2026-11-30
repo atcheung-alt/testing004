@@ -6,7 +6,7 @@ import { customerFieldsFrom, itemCreateFrom, documentDefaultsFrom, withParsedIte
 import { generateSigningToken } from "@/lib/signing";
 import { logActivity } from "@/lib/activity";
 import { quotationShareFieldsFrom } from "@/lib/quotationShares";
-import { bindShareColleagueNames } from "@/lib/quotationAuthor";
+import { bindShareColleagueNames, currentAccountEmail } from "@/lib/quotationAuthor";
 import { getCurrentUser } from "@/lib/auth";
 import { andFilters, currentQuotationFilter } from "@/lib/documentAccess";
 
@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
       taxAmount,
       total,
       preparedBy,
-      createdByEmail: session?.email || "",
+      createdByEmail: await currentAccountEmail(),
       shareMode: sharing.shareMode,
       items: {
         create: body.items.map(itemCreateFrom),

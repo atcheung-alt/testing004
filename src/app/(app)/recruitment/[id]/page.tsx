@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Pencil, ExternalLink, FileDown } from "lucide-react";
 import { ensureRecordColumns, prisma } from "@/lib/prisma";
 import { formatDateTime, formatDate } from "@/lib/calculations";
+import { creatorCcAddress } from "@/lib/recordFiles";
 import { isValidEmail } from "@/lib/settings";
 import { ensureRecruitmentSigningToken, recruitmentSigningUrlFromHeaders } from "@/lib/signing";
 import { getActivityTimeline } from "@/lib/activity";
@@ -31,6 +32,12 @@ export default async function RecruitmentDetailPage({ params }: { params: { id: 
   const signingUrl = token ? recruitmentSigningUrlFromHeaders(token) : null;
   const timeline = await getActivityTimeline("recruitment", agreement.id);
 
+  const creatorCc = await creatorCcAddress(
+    agreement.createdByEmail,
+    agreement.companyEmail,
+    "recruitment",
+    agreement.id
+  );
   const emailSubject = t("Recruitment Services Agreement {number} from {company}", {
     number: agreement.number,
     company: COMPANY.name,
@@ -55,6 +62,7 @@ export default async function RecruitmentDetailPage({ params }: { params: { id: 
             kind="recruitment"
             id={agreement.id}
             defaultTo={agreement.companyEmail}
+            defaultCc={creatorCc}
             defaultSubject={emailSubject}
             defaultBody={emailBody}
             emailValid={isValidEmail(agreement.companyEmail)}

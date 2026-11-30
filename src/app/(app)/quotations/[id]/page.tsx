@@ -16,6 +16,7 @@ import DocumentItemsTable from "@/components/DocumentItemsTable";
 import QuotationCommentsCard from "@/components/QuotationCommentsCard";
 import ActivityTimeline from "@/components/ActivityTimeline";
 import PageBackHeader from "@/components/PageBackHeader";
+import { creatorCcAddress } from "@/lib/recordFiles";
 import { defaultEmailContent, isValidEmail } from "@/lib/settings";
 import { COMPANY } from "@/lib/company";
 import { ensureSigningToken, signingUrlFromHeaders } from "@/lib/signing";
@@ -52,6 +53,13 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
 
   const token = await ensureSigningToken(quotation.id);
   const signingUrl = token ? signingUrlFromHeaders(token) : null;
+
+  const creatorCc = await creatorCcAddress(
+    quotation.createdByEmail,
+    quotation.customerEmail,
+    "quotation",
+    quotation.id
+  );
 
   const email = defaultEmailContent({
     kind: "Quotation",
@@ -100,12 +108,7 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
             defaultBody={email.body}
             emailValid={isValidEmail(quotation.customerEmail)}
             showCc
-            defaultCc={
-              isValidEmail(quotation.createdByEmail) &&
-              quotation.createdByEmail.trim().toLowerCase() !== (quotation.customerEmail || "").trim().toLowerCase()
-                ? quotation.createdByEmail.trim()
-                : ""
-            }
+            defaultCc={creatorCc}
           />
           {!signed && signingUrl && <CopySigningLinkButton url={signingUrl} />}
           {canModify && (

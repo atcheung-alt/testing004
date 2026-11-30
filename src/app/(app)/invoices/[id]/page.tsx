@@ -19,6 +19,7 @@ import PageBackHeader from "@/components/PageBackHeader";
 import ActivityTimeline from "@/components/ActivityTimeline";
 import MarkOnCalendarButton from "@/components/MarkOnCalendarButton";
 import { getEventForInvoice } from "@/lib/events";
+import { creatorCcAddress } from "@/lib/recordFiles";
 import { defaultEmailContent, followUpEmailContent, isValidEmail, receiptEmailContent } from "@/lib/settings";
 import { COMPANY } from "@/lib/company";
 import { ensureInvoiceViewToken, invoiceViewUrlFromHeaders } from "@/lib/signing";
@@ -110,6 +111,7 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
   );
   const ownAmount = (split.total * ownPercent) / 100;
   const invoice = { ...raw, items: withParsedFeesList(withParsedMultipliersList(raw.items)) };
+  const creatorCc = await creatorCcAddress(invoice.createdByEmail, invoice.customerEmail, "invoice", invoice.id);
   const timeline = await getActivityTimeline("invoice", invoice.id);
   const event = await getEventForInvoice(invoice.id);
 
@@ -199,6 +201,7 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
               kind="invoices"
               id={invoice.id}
               defaultTo={invoice.customerEmail || ""}
+              defaultCc={creatorCc}
               defaultSubject={email.subject}
               defaultBody={email.body}
               emailValid={isValidEmail(invoice.customerEmail)}
@@ -209,6 +212,7 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
                 kind="invoices"
                 id={invoice.id}
                 defaultTo={invoice.customerEmail || ""}
+                defaultCc={creatorCc}
                 defaultSubject={followUp.subject}
                 defaultBody={followUp.body}
                 emailValid={isValidEmail(invoice.customerEmail)}
@@ -410,6 +414,7 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
                 }).body}
                 emailValid={isValidEmail(invoice.customerEmail)}
                 showCc
+                defaultCc={creatorCc}
               />
             </div>
           </div>

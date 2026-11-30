@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { COMPANY } from "@/lib/company";
 import { isValidEmail, clientFeedbackNotificationEmailContent } from "@/lib/settings";
 import { sendDocumentEmail } from "@/lib/mailer";
+import { creatorCopyResolved } from "@/lib/recordFiles";
 import { logActivity } from "@/lib/activity";
 
 export const runtime = "nodejs";
@@ -84,8 +85,10 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
       commenterName: name,
       message,
     });
+    const to = COMPANY.email || COMPANY.contact?.email || "";
     await sendDocumentEmail({
-      to: COMPANY.email || COMPANY.contact?.email || "",
+      to,
+      cc: await creatorCopyResolved(quotation.createdByEmail, [to], "quotation", quotation.id),
       subject,
       body: emailBody,
     });

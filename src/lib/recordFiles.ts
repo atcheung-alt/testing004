@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { deleteDriveFile, findOrCreateFolder, isDriveConfigured, listDriveFilesNamed, upsertDriveFile } from "@/lib/googleDrive";
 import { getEffectiveDriveFolderId } from "@/lib/appSettings";
+import { loadCreatorEmail } from "@/lib/quotationAuthor";
 import { isValidEmail } from "@/lib/settings";
 
 const FOLDER_NAME = "Signed records";
@@ -11,6 +12,47 @@ export function creatorCopy(email: string | null | undefined, already: string[])
   if (!isValidEmail(value)) return undefined;
   if (already.some((item) => item.trim().toLowerCase() === value)) return undefined;
   return [value];
+}
+
+/** Stored creator email, or the account that the Created line names. */
+async function resolveCreatorEmail(
+  email: string | null | undefined,
+  documentType: "invoice" | "quotation" | "recruitment",
+  documentId: string
+) {
+  let value = email?.trim() || "";
+  if (!isValidEmail(value)) value = (await loadCreatorEmail(documentType, documentId)).trim();
+  if (!isValidEmail(value) && documentType === "invoice") {
+    const row = await prisma.invoice.findUnique({
+      where: { id: documentId },
+      select: { quotationId: true },
+    });
+    if (row?.quotationId) value = (await loadCreatorEmail("quotation", row.quotationId)).trim();
+  }
+  return isValidEmail(value) ? value : "";
+}
+
+/** Address for the Send email CC box. Blank when it is already the To address. */
+export async function creatorCcAddress(
+  email: string | null | undefined,
+  other: string | null | undefined,
+  documentType: "invoice" | "quotation" | "recruitment",
+  documentId: string
+) {
+  const value = await resolveCreatorEmail(email, documentType, documentId);
+  if (!value) return "";
+  if (value.toLowerCase() === (other || "").trim().toLowerCase()) return "";
+  return value;
+}
+
+/** Same copy as `creatorCopy`, after filling a blank creator from the Created line. */
+export async function creatorCopyResolved(
+  email: string | null | undefined,
+  already: string[],
+  documentType: "invoice" | "quotation" | "recruitment",
+  documentId: string
+) {
+  return creatorCopy(await resolveCreatorEmail(email, documentType, documentId), already);
 }
 
 export async function saveSignedRecord(args: {

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { COMPANY } from "@/lib/company";
 import { isValidEmail, staffReplyEmailContent } from "@/lib/settings";
 import { sendDocumentEmail } from "@/lib/mailer";
+import { creatorCopyResolved } from "@/lib/recordFiles";
 import { logActivity } from "@/lib/activity";
 
 export const runtime = "nodejs";
@@ -53,8 +54,10 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         companyName: COMPANY.shortName || COMPANY.name,
         message,
       });
+      const to = quotation.customerEmail as string;
       await sendDocumentEmail({
-        to: quotation.customerEmail as string,
+        to,
+        cc: await creatorCopyResolved(quotation.createdByEmail, [to], "quotation", quotation.id),
         subject,
         body: emailBody,
       });
