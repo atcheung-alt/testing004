@@ -224,6 +224,8 @@ export type Employee = {
   contract?: EmployeeContract | null;
   leaveToken?: string | null;
   companyEmail?: string | null;
+  lineManagerName?: string | null;
+  lineManagerEmail?: string | null;
   email?: string | null;
   onboardingToken?: string | null;
   onboardingSentAt?: string | null;

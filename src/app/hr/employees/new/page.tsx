@@ -10,7 +10,7 @@ export default async function NewEmployeePage() {
   const t = getT();
   // The form covers every field, including HKID/bank/salary — admin-only,
   // same as viewing or editing an existing record.
-  await requireAdminPage();
+  const user = await requireAdminPage();
   const companies = clientCompanies(
     await prisma.employerCompany.findMany({
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -33,7 +33,11 @@ export default async function NewEmployeePage() {
           )}
         </p>
       </div>
-      <EmployeeForm companies={companies} />
+      <EmployeeForm
+        companies={companies}
+        defaultLineManagerName={user.name}
+        defaultLineManagerEmail={user.email}
+      />
     </div>
   );
 }

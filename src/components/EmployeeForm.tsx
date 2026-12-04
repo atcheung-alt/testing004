@@ -26,9 +26,13 @@ export default function EmployeeForm({
   employee,
   contract,
   companies = [],
+  defaultLineManagerName = "",
+  defaultLineManagerEmail = "",
 }: {
   employee?: Employee;
   companies?: { id: string; name: string }[];
+  defaultLineManagerName?: string;
+  defaultLineManagerEmail?: string;
   /** The employee's contract, narrowed to just what the work-location/hours
    *  section below needs — see the edit page's `select`. Undefined when
    *  creating a brand-new employee (no contract can exist yet); null when
@@ -54,6 +58,8 @@ export default function EmployeeForm({
   const [preferredName, setPreferredName] = useState(employee?.preferredName || "");
   const [nickname, setNickname] = useState(employee?.nickname || "");
   const [companyId, setCompanyId] = useState(employee?.companyId || "");
+  const [lineManagerName, setLineManagerName] = useState(employee?.lineManagerName || defaultLineManagerName);
+  const [lineManagerEmail, setLineManagerEmail] = useState(employee?.lineManagerEmail || defaultLineManagerEmail);
   const [title, setTitle] = useState(employee?.title || "");
   const [salary, setSalary] = useState(employee?.salary ?? 0);
   const [payRateType, setPayRateType] = useState(employee?.payRateType || "");
@@ -193,6 +199,8 @@ export default function EmployeeForm({
         preferredName,
         nickname,
         companyId: companyId || null,
+        lineManagerName,
+        lineManagerEmail,
         title,
         salary,
         payRateType: usesPayRate ? payRateType || null : null,
@@ -312,6 +320,24 @@ export default function EmployeeForm({
                 </option>
               ))}
             </select>
+          </div>
+          <div>
+            <label className="label">{t("Line manager name")}</label>
+            <input
+              type="text"
+              className="input"
+              value={lineManagerName}
+              onChange={(e) => setLineManagerName(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="label">{t("Line manager email")}</label>
+            <input
+              type="email"
+              className="input"
+              value={lineManagerEmail}
+              onChange={(e) => setLineManagerEmail(e.target.value)}
+            />
           </div>
           <div>
             <label className="label">{t("Title")}</label>

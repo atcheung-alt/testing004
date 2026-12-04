@@ -163,6 +163,8 @@ export type EmployeeFields = {
   emergencyContactRelationship: string | null;
   emergencyContactPhone: string | null;
   bankCode: string | null;
+  lineManagerName: string | null;
+  lineManagerEmail: string | null;
   error: string | null;
 };
 
@@ -214,6 +216,8 @@ export function employeeFieldsFrom(body: any): EmployeeFields {
       emergencyContactRelationship: null,
       emergencyContactPhone: null,
       bankCode: null,
+      lineManagerName: null,
+      lineManagerEmail: null,
       error: "Employee surname is required.",
     };
   }
@@ -287,6 +291,8 @@ export function employeeFieldsFrom(body: any): EmployeeFields {
     emergencyContactRelationship: trimmedOrNull(body.emergencyContactRelationship),
     emergencyContactPhone: trimmedOrNull(body.emergencyContactPhone),
     bankCode: trimmedOrNull(body.bankCode),
+    lineManagerName: trimmedOrNull(body.lineManagerName),
+    lineManagerEmail: trimmedOrNull(body.lineManagerEmail),
     error: null,
   };
 }
