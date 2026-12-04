@@ -229,7 +229,7 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
           </>}
           actions={<>
             {canModify && <StatusUpdater kind="invoice" id={invoice.id} status={normalizeInvoiceStatus(invoice.status)} />}
-            <DownloadPdfButton url={`/api/invoices/${invoice.id}/pdf`} language={invoice.language} />
+            <DownloadPdfButton url={`/api/invoices/${invoice.id}/pdf`} saveUrl={`/api/invoices/${invoice.id}`} language={invoice.language} />
             <SendEmailButton
               kind="invoices"
               id={invoice.id}

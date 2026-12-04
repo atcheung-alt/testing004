@@ -113,7 +113,7 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
         </>}
         actions={<>
           {canModify && <StatusUpdater kind="quotation" id={quotation.id} status={quotation.status} disabled={locked} />}
-          <DownloadPdfButton url={`/api/quotations/${quotation.id}/pdf`} language={quotation.language} />
+          <DownloadPdfButton url={`/api/quotations/${quotation.id}/pdf`} saveUrl={`/api/quotations/${quotation.id}`} language={quotation.language} />
           <SendEmailButton
             kind="quotations"
             id={quotation.id}

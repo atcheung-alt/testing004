@@ -68,7 +68,7 @@ export default async function RecruitmentDetailPage({ params }: { params: { id: 
         meta={<p className="text-sm text-ink-muted">{agreement.companyName}</p>}
         actions={<>
           <StatusUpdater kind="recruitment" id={agreement.id} status={agreement.status} disabled={locked} />
-          <DownloadPdfButton url={`/api/recruitment/${agreement.id}/pdf`} language={agreement.language} />
+          <DownloadPdfButton url={`/api/recruitment/${agreement.id}/pdf`} saveUrl={`/api/recruitment/${agreement.id}`} language={agreement.language} />
           <SendEmailButton
             kind="recruitment"
             id={agreement.id}

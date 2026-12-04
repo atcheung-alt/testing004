@@ -6,6 +6,7 @@ import { logActivity } from "@/lib/activity";
 import { quotationShareFieldsFrom } from "@/lib/quotationShares";
 import { quotationCanModify, quotationVisible } from "@/lib/documentAccess";
 import { bindShareColleagueNames } from "@/lib/quotationAuthor";
+import { standardReminderForLanguage, standardTermsForLanguage } from "@/lib/settings";
 
 export async function GET(_request: NextRequest, { params }: { params: { id: string } }) {
   if (!(await quotationVisible(params.id))) {
@@ -75,14 +76,25 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
   // Status-only update (e.g. marking as SENT/ACCEPTED/REJECTED) does not require items.
   if (body.items === undefined) {
+    const nextLanguage = body.language !== undefined ? documentLanguageFrom(body.language) : undefined;
     const quotation = await prisma.quotation.update({
       where: { id: params.id },
       data: {
         status: body.status ?? undefined,
         notes: body.notes ?? undefined,
-        terms: body.terms ?? undefined,
-        reminder: body.reminder ?? undefined,
-        language: body.language !== undefined ? documentLanguageFrom(body.language) : undefined,
+        terms:
+          body.terms !== undefined
+            ? body.terms
+            : nextLanguage
+              ? standardTermsForLanguage(existing.terms, existing.paymentDueDays, nextLanguage)
+              : undefined,
+        reminder:
+          body.reminder !== undefined
+            ? body.reminder
+            : nextLanguage
+              ? standardReminderForLanguage(existing.reminder, nextLanguage)
+              : undefined,
+        language: nextLanguage,
         paymentDueDays:
           body.paymentDueDays !== undefined ? Number(body.paymentDueDays) : undefined,
         expiryDate: body.expiryDate ? new Date(body.expiryDate) : undefined,

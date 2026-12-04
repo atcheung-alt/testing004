@@ -9,6 +9,7 @@ import { invoiceCanModify, invoiceVisible } from "@/lib/documentAccess";
 import { commissionFieldsFrom } from "@/lib/commission";
 import { saveCommissionMark } from "@/lib/invoiceCommission";
 import { clientSourceFrom, saveClientSource } from "@/lib/clientSource";
+import { standardReminderForLanguage, standardTermsForLanguage } from "@/lib/settings";
 
 export async function GET(_request: NextRequest, { params }: { params: { id: string } }) {
   if (!(await invoiceVisible(params.id))) {
@@ -52,6 +53,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     // derived, never entered directly.
     const newPaymentDueDays = body.paymentDueDays !== undefined ? Number(body.paymentDueDays) : undefined;
     const dueDate = newPaymentDueDays !== undefined ? computeDueDate(existing.issueDate, newPaymentDueDays) : undefined;
+    const nextLanguage = body.language !== undefined ? documentLanguageFrom(body.language) : undefined;
     const invoice = await prisma.invoice.update({
       where: { id: params.id },
       data: {
@@ -60,9 +62,19 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         // monthly revenue/profit. Cleared if it's ever moved off PAID again.
         paidAt: willBecomePaid ? new Date() : body.status !== undefined && body.status !== "PAID" ? null : undefined,
         notes: body.notes ?? undefined,
-        terms: body.terms ?? undefined,
-        reminder: body.reminder ?? undefined,
-        language: body.language !== undefined ? documentLanguageFrom(body.language) : undefined,
+        terms:
+          body.terms !== undefined
+            ? body.terms
+            : nextLanguage
+              ? standardTermsForLanguage(existing.terms, existing.paymentDueDays, nextLanguage)
+              : undefined,
+        reminder:
+          body.reminder !== undefined
+            ? body.reminder
+            : nextLanguage
+              ? standardReminderForLanguage(existing.reminder, nextLanguage)
+              : undefined,
+        language: nextLanguage,
         poNumber: body.poNumber !== undefined ? body.poNumber?.trim() || null : undefined,
         paymentDueDays: newPaymentDueDays,
         signatureData: body.signatureData !== undefined ? body.signatureData || null : undefined,
@@ -155,8 +167,8 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     );
   }
 
-  const commission = commissionFieldsFrom(body, false);
-  if (body.workKind && commission.error) {
+  const commission = commissionFieldsFrom(body, true);
+  if (commission.error) {
     return NextResponse.json({ error: commission.error }, { status: 400 });
   }
 

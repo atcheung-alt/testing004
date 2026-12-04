@@ -6,6 +6,7 @@ import {
   VALID_RECRUITMENT_LANGUAGES,
   serializeFeeScaleRows,
 } from "@/lib/recruitmentTerms";
+import { recruitmentTermsInLanguage } from "@/lib/pdf/build";
 
 function agreementDateFrom(value: unknown): Date | null {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -66,7 +67,12 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         body.paymentDueDays !== undefined && Number.isFinite(Number(body.paymentDueDays))
           ? Number(body.paymentDueDays)
           : undefined,
-      terms: body.terms !== undefined ? body.terms : undefined,
+      terms:
+        body.terms !== undefined
+          ? body.terms
+          : body.language !== undefined
+            ? recruitmentTermsInLanguage(existing, body.language)
+            : undefined,
       feeScalePermanent:
         body.feeScalePermanent !== undefined ? serializeFeeScaleRows(body.feeScalePermanent) : undefined,
       feeScaleContract:
