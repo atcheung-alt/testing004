@@ -44,11 +44,6 @@ export default function DownloadPdfButton({ url, language }: { url: string; lang
         href={appendPdfLanguage(url, selected)}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={(e) => {
-          e.preventDefault();
-          const current = shared?.language || lang;
-          window.open(`${appendPdfLanguage(url, current)}&t=${Date.now()}`, "_blank", "noopener,noreferrer");
-        }}
         className="inline-flex items-center gap-1.5 px-3 py-2 font-medium text-ink hover:bg-brand-50 border-l border-line transition-colors"
       >
         <Download size={14} />

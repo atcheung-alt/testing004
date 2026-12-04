@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
-import Link from "next/link";
 import type { PdfDownloadLanguage } from "@/lib/pdf/language";
 
 export type DocumentScript = PdfDownloadLanguage;
@@ -74,8 +73,8 @@ export function DocumentLanguageLink({
   const current = useDocumentLanguage();
   const url = current ? documentLanguageUrl(href, current.language) : href;
   return (
-    <Link href={url} target="_blank" className={className}>
+    <a href={url} target="_blank" rel="noopener noreferrer" className={className}>
       {children}
-    </Link>
+    </a>
   );
 }
