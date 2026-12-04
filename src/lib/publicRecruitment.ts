@@ -9,6 +9,7 @@ export type PublicRecruitmentView = {
   status: string;
   createdAt: string;
   terms: string;
+  language: string;
   signed: boolean;
   signable: boolean;
   signerName: string | null;
@@ -54,6 +55,7 @@ export async function getPublicRecruitmentView(token: string): Promise<PublicRec
     status: agreement.status,
     createdAt: agreement.createdAt.toISOString(),
     terms: agreement.terms,
+    language: agreement.language,
     signed: Boolean(agreement.signedAt),
     signable: !locked && !agreement.signedAt,
     signerName: agreement.signerName,

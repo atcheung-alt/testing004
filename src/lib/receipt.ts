@@ -50,6 +50,7 @@ export async function ensureReceiptForInvoice(
         title: invoice.title,
         customerName: invoice.customerName,
         companyName: COMPANY.shortName || COMPANY.name,
+        language: invoice.language,
       });
       const to = invoice.customerEmail as string;
       const copy = await creatorCopyResolved(invoice.createdByEmail, [to], "invoice", invoice.id);

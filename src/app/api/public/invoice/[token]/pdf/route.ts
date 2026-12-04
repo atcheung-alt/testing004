@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { buildInvoicePdf } from "@/lib/pdf/build";
 import { pdfContentDisposition } from "@/lib/pdf/language";
-import { pdfLanguageFromRequest } from "@/lib/i18n/downloadLanguage";
+import { explicitPdfLanguageFromRequest } from "@/lib/i18n/downloadLanguage";
 
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest, { params }: { params: { token: string } }) {
-  const language = pdfLanguageFromRequest(request);
+  const language = explicitPdfLanguageFromRequest(request);
   const invoice = await prisma.invoice.findUnique({
     where: { viewToken: params.token },
     select: { id: true, number: true },

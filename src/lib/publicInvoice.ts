@@ -40,6 +40,7 @@ export type PublicInvoiceView = {
   notes: string | null;
   terms: string | null;
   reminder: string | null;
+  language: string;
   /** Whether "Mark as Paid" can currently be submitted. */
   payable: boolean;
   /** Client already clicked "Mark as Paid" and it's awaiting HR verification. */
@@ -114,6 +115,7 @@ export async function getPublicInvoiceView(token: string): Promise<PublicInvoice
     notes: invoice.notes,
     terms: invoice.terms,
     reminder: invoice.reminder,
+    language: invoice.language,
     payable: invoice.status === "UNPAID",
     pendingVerification: invoice.status === "PENDING_VERIFICATION",
     paymentSubmittedAt: invoice.paymentSubmittedAt

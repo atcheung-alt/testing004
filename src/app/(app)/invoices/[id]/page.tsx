@@ -26,7 +26,7 @@ import { ensureInvoiceViewToken, invoiceViewUrlFromHeaders } from "@/lib/signing
 import { withParsedMultipliersList } from "@/lib/multipliers";
 import { withParsedFeesList } from "@/lib/fees";
 import { getActivityTimeline } from "@/lib/activity";
-import { getAppLanguage, getT } from "@/lib/i18n/server";
+import { getT } from "@/lib/i18n/server";
 import { InvoiceExpensesDisclosure } from "@/components/InvoiceExpensesCard";
 import { ensureDefaultExpenseCategories } from "@/lib/ensureExpenseCategories";
 import { invoiceCanModify, invoiceVisible } from "@/lib/documentAccess";
@@ -125,7 +125,7 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
     title: invoice.title,
     customerName: invoice.customerName,
     companyName: COMPANY.shortName || COMPANY.name,
-    language: getAppLanguage(),
+    language: invoice.language,
   });
 
   // Only worth offering once the invoice has actually gone out and is still
@@ -163,7 +163,7 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
     companyName: COMPANY.shortName || COMPANY.name,
     dueDate: invoice.dueDate,
     overdue: isOverdueInvoice(invoice),
-    language: getAppLanguage(),
+    language: invoice.language,
   });
 
   return (
@@ -196,7 +196,7 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
           </>}
           actions={<>
             {canModify && <StatusUpdater kind="invoice" id={invoice.id} status={normalizeInvoiceStatus(invoice.status)} />}
-            <DownloadPdfButton url={`/api/invoices/${invoice.id}/pdf`} />
+            <DownloadPdfButton url={`/api/invoices/${invoice.id}/pdf`} language={invoice.language} />
             <SendEmailButton
               kind="invoices"
               id={invoice.id}
@@ -204,6 +204,7 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
               defaultCc={creatorCc}
               defaultSubject={email.subject}
               defaultBody={email.body}
+              documentLanguage={invoice.language}
               emailValid={isValidEmail(invoice.customerEmail)}
               showCc
             />
@@ -215,6 +216,7 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
                 defaultCc={creatorCc}
                 defaultSubject={followUp.subject}
                 defaultBody={followUp.body}
+                documentLanguage={invoice.language}
                 emailValid={isValidEmail(invoice.customerEmail)}
                 showCc
                 label={t("Send follow-up email")}
@@ -392,7 +394,7 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
               {invoice.receipt.number} · {t("issued {date}", { date: formatDate(invoice.receipt.issueDate) })}
             </p>
             <div className="flex flex-wrap gap-2 justify-end">
-              <DownloadPdfButton url={`/api/receipts/${invoice.receipt.id}/pdf`} />
+              <DownloadPdfButton url={`/api/receipts/${invoice.receipt.id}/pdf`} language={invoice.language} />
               <SendEmailButton
                 kind="invoices"
                 id={invoice.id}
@@ -404,6 +406,7 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
                   title: invoice.title,
                   customerName: invoice.customerName,
                   companyName: COMPANY.shortName || COMPANY.name,
+                  language: invoice.language,
                 }).subject}
                 defaultBody={receiptEmailContent({
                   receiptNumber: invoice.receipt.number,
@@ -411,7 +414,9 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
                   title: invoice.title,
                   customerName: invoice.customerName,
                   companyName: COMPANY.shortName || COMPANY.name,
+                  language: invoice.language,
                 }).body}
+                documentLanguage={invoice.language}
                 emailValid={isValidEmail(invoice.customerEmail)}
                 showCc
                 defaultCc={creatorCc}

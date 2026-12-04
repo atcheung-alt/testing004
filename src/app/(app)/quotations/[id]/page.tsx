@@ -24,7 +24,7 @@ import { withParsedMultipliersList } from "@/lib/multipliers";
 import { withParsedFeesList } from "@/lib/fees";
 import { getActivityTimeline } from "@/lib/activity";
 import { computeTotals } from "@/lib/calculations";
-import { getAppLanguage, getT } from "@/lib/i18n/server";
+import { getT } from "@/lib/i18n/server";
 import { quotationCanModify, quotationVisible } from "@/lib/documentAccess";
 import { isShareHolderNumber } from "@/lib/quotationShares";
 
@@ -68,7 +68,7 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
     customerName: quotation.customerName,
     companyName: COMPANY.shortName || COMPANY.name,
     signingUrl,
-    language: getAppLanguage(),
+    language: quotation.language,
   });
 
   return (
@@ -99,13 +99,14 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
         </>}
         actions={<>
           {canModify && <StatusUpdater kind="quotation" id={quotation.id} status={quotation.status} disabled={locked} />}
-          <DownloadPdfButton url={`/api/quotations/${quotation.id}/pdf`} />
+          <DownloadPdfButton url={`/api/quotations/${quotation.id}/pdf`} language={quotation.language} />
           <SendEmailButton
             kind="quotations"
             id={quotation.id}
             defaultTo={quotation.customerEmail || ""}
             defaultSubject={email.subject}
             defaultBody={email.body}
+            documentLanguage={quotation.language}
             emailValid={isValidEmail(quotation.customerEmail)}
             showCc
             defaultCc={creatorCc}
@@ -146,9 +147,9 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
       )}
 
       {canModify && !locked && quotation.status !== "REJECTED" && !quotation.invoice && (
-        <div className="card p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-brand-50/60 border-brand-100">
-          <p className="text-sm text-brand-700">
-            {t("Ready to bill this? Converting creates a matching invoice.")}
+        <div className="card p-5 flex flex-col gap-4">
+          <p className="text-sm text-ink-muted">
+            {t("Ready to bill this? Choose Event or Recruitment and fill in the date. Converting then creates the invoice.")}
           </p>
           <ConvertToInvoiceButton quotationId={quotation.id} />
         </div>

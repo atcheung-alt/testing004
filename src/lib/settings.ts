@@ -272,12 +272,32 @@ export function defaultEmailContent(args: {
   companyName: string;
   /** Public signing link — when set, quotation emails mention reviewing & signing online. */
   signingUrl?: string | null;
-  /** Staff Language choice. Omitted calls stay English, so automatic mail is unchanged. */
-  language?: AppLanguage;
+  /** Staff Language choice, or the document's EN / ZH_HANT / ZH_HANS. Omitted calls stay English. */
+  language?: string | null;
 }) {
   const { kind, number, title, customerName, companyName, signingUrl, language } = args;
+  const script = language === "ZH_HANS" ? "hans" : language === "zh" || language === "ZH_HANT" ? "hant" : "en";
   const subjectTitle = title ? ` — ${title}` : "";
-  if (language === "zh") {
+  if (script === "hans") {
+    const kindLabel = kind === "Invoice" ? "发票" : "报价单";
+    const subject = `${kindLabel} ${number}${subjectTitle}（${companyName}）`;
+    const intro = `请查收附件${kindLabel} ${number}${title ? `（${title}）` : ""}。`;
+    const callToAction =
+      kind === "Invoice"
+        ? "请于到期日前安排付款，并以发票编号作为付款参考。"
+        : signingUrl
+        ? "如需在线查阅并接受此报价单，请使用下方「在线查阅及签署」连结。您可以查阅全部内容并以电子方式签署，无需登录。"
+        : "如对此报价单有任何问题，欢迎与我们联络。";
+    const body = `${customerName || "客户"} 您好：
+
+${intro}
+
+${callToAction}
+
+谢谢。`;
+    return { subject, body };
+  }
+  if (script === "hant") {
     const kindLabel = kind === "Invoice" ? "發票" : "報價單";
     const kindWord = kind === "Invoice" ? "發票" : "報價單";
     const subject = `${kindLabel} ${number}${subjectTitle}（${companyName}）`;
@@ -336,18 +356,33 @@ export function followUpEmailContent(args: {
   companyName: string;
   dueDate?: string | Date | null;
   overdue?: boolean;
-  language?: AppLanguage;
+  language?: string | null;
 }) {
   const { number, title, customerName, companyName, dueDate, overdue, language } = args;
+  const script = language === "ZH_HANS" ? "hans" : language === "zh" || language === "ZH_HANT" ? "hant" : "en";
   const dueDateText = dueDate
-    ? new Date(dueDate).toLocaleDateString(language === "zh" ? "zh-HK" : "en-GB", {
+    ? new Date(dueDate).toLocaleDateString(script === "en" ? "en-GB" : script === "hans" ? "zh-CN" : "zh-HK", {
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
       })
     : null;
 
-  if (language === "zh") {
+  if (script === "hans") {
+    const subject = `付款提醒：发票 ${number}${title ? ` — ${title}` : ""}（${companyName}）`;
+    const statusLine = overdue
+      ? `根据纪录，发票 ${number}${title ? `（${title}）` : ""} 已经逾期${dueDateText ? `（到期日为 ${dueDateText}）` : ""}。`
+      : `提醒你发票 ${number}${title ? `（${title}）` : ""} 尚未付款${dueDateText ? `，到期日为 ${dueDateText}` : ""}。`;
+    const body = `${customerName || "客户"} 您好：
+
+${statusLine}
+
+发票已再次附上，方便查阅。请尽快安排付款，并以发票编号作为付款参考。如已付款，或有任何问题需要协助，请告知我们。
+
+谢谢。`;
+    return { subject, body };
+  }
+  if (script === "hant") {
     const subject = `付款提醒：發票 ${number}${title ? ` — ${title}` : ""}（${companyName}）`;
     const statusLine = overdue
       ? `根據紀錄，發票 ${number}${title ? `（${title}）` : ""} 已經逾期${dueDateText ? `（到期日為 ${dueDateText}）` : ""}。`
@@ -554,8 +589,29 @@ export function signedNotificationEmailContent(args: {
   customerName: string;
   signerName: string;
   companyName: string;
+  language?: string | null;
 }) {
-  const { number, title, customerName, signerName, companyName } = args;
+  const { number, title, customerName, signerName, companyName, language } = args;
+  if (language === "ZH_HANS") {
+    return {
+      subject: `报价单 ${number}${title ? ` — ${title}` : ""} — 已签署`,
+      body: `报价单 ${number}${title ? `（${title}）` : ""} 已由 ${signerName} 代表 ${customerName} 在线查阅并签署。
+
+已签署的副本附在这封电邮，供你保存。
+
+谢谢你与 ${companyName} 的合作。`,
+    };
+  }
+  if (language === "ZH_HANT") {
+    return {
+      subject: `報價單 ${number}${title ? ` — ${title}` : ""} — 已簽署`,
+      body: `報價單 ${number}${title ? `（${title}）` : ""} 已由 ${signerName} 代表 ${customerName} 在線查閱並簽署。
+
+已簽署的副本附在這封電郵，供你保存。
+
+謝謝你與 ${companyName} 的合作。`,
+    };
+  }
   const subject = `Quotation ${number}${title ? ` — ${title}` : ""} — Signed & Accepted`;
   const body = `Quotation ${number}${title ? ` for ${title}` : ""} has been reviewed and signed online by ${signerName} on behalf of ${customerName}.
 
@@ -650,14 +706,121 @@ Please verify the payment landed in the bank account, then mark the invoice as P
 }
 
 /** Subject + body sent to the client with their receipt attached, once HR Plus verifies payment. */
+export function recruitmentEmailContent(args: {
+  number: string;
+  companyName: string;
+  sender: string;
+  language?: string | null;
+}) {
+  const { number, companyName, sender, language } = args;
+  if (language === "ZH_HANS") {
+    return {
+      subject: `招聘服务协议 ${number}（${sender}）`,
+      body: `${companyName} 您好：
+
+请查收招聘服务协议（${number}）。
+
+如需在线查阅并签署，请使用下方「在线查阅及签署」连结，无需登录。
+
+谢谢。
+${sender}`,
+    };
+  }
+  if (language === "ZH_HANT") {
+    return {
+      subject: `招聘服務協議 ${number}（${sender}）`,
+      body: `${companyName} 您好：
+
+請查收招聘服務協議（${number}）。
+
+如需在線查閱並簽署，請使用下方「在線查閱及簽署」連結，無需登入。
+
+謝謝。
+${sender}`,
+    };
+  }
+  return {
+    subject: `Recruitment Services Agreement ${number} from ${sender}`,
+    body: `Dear ${companyName},
+
+Please find attached our Recruitment Services Agreement (${number}) for your review.
+
+To review and sign online, please use the "Review & Sign Online" link below — no login required.
+
+Best regards,
+${sender}`,
+  };
+}
+
+export function recruitmentSignedEmailContent(args: {
+  number: string;
+  signerName: string;
+  sender: string;
+  language?: string | null;
+}) {
+  const { number, signerName, sender, language } = args;
+  if (language === "ZH_HANS") {
+    return {
+      subject: `已签署：招聘服务协议 ${number}`,
+      body: `${signerName} 您好：
+
+谢谢你签署招聘服务协议（${number}）。已签署的副本附在这封电邮。
+
+谢谢。
+${sender}`,
+    };
+  }
+  if (language === "ZH_HANT") {
+    return {
+      subject: `已簽署：招聘服務協議 ${number}`,
+      body: `${signerName} 您好：
+
+謝謝你簽署招聘服務協議（${number}）。已簽署的副本附在這封電郵。
+
+謝謝。
+${sender}`,
+    };
+  }
+  return {
+    subject: `Signed: Recruitment Agreement ${number}`,
+    body: `Dear ${signerName},
+
+Thank you for signing the Recruitment Services Agreement (${number}) with ${sender}. A copy of the fully signed agreement is attached for your records.
+
+Best regards,
+${sender}`,
+  };
+}
+
 export function receiptEmailContent(args: {
   receiptNumber: string;
   invoiceNumber: string;
   title?: string | null;
   customerName: string;
   companyName: string;
+  language?: string | null;
 }) {
-  const { receiptNumber, invoiceNumber, title, customerName, companyName } = args;
+  const { receiptNumber, invoiceNumber, title, customerName, companyName, language } = args;
+  if (language === "ZH_HANS") {
+    return {
+      subject: `收据 ${receiptNumber}（发票 ${invoiceNumber}${title ? ` — ${title}` : ""}）`,
+      body: `${customerName || "客户"} 您好：
+
+谢谢你的付款。请查收收据 ${receiptNumber}，确认发票 ${invoiceNumber}${title ? `（${title}）` : ""} 已付款。
+
+谢谢你与 ${companyName} 的合作。`,
+    };
+  }
+  if (language === "ZH_HANT") {
+    return {
+      subject: `收據 ${receiptNumber}（發票 ${invoiceNumber}${title ? ` — ${title}` : ""}）`,
+      body: `${customerName || "客戶"} 您好：
+
+謝謝你的付款。請查收收據 ${receiptNumber}，確認發票 ${invoiceNumber}${title ? `（${title}）` : ""} 已付款。
+
+謝謝你與 ${companyName} 的合作。`,
+    };
+  }
   const subject = `Receipt ${receiptNumber} for Invoice ${invoiceNumber}${title ? ` — ${title}` : ""}`;
   const body = `Dear ${customerName || "Customer"},
 

@@ -403,7 +403,7 @@ export default function QuotationSigningClient({
           </h1>
           {view.title && <p className="text-sm text-ink-muted mt-0.5">{view.title}</p>}
         </div>
-        <DownloadPdfButton url={`/api/public/sign/${token}/pdf`} />
+        <DownloadPdfButton url={`/api/public/sign/${token}/pdf`} language={initial.language} />
       </div>
 
       {alreadySigned ? (

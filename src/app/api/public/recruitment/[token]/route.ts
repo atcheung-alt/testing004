@@ -4,6 +4,7 @@ import { getPublicRecruitmentView } from "@/lib/publicRecruitment";
 import { getClientIp } from "@/lib/signing";
 import { logActivity } from "@/lib/activity";
 import { sendDocumentEmail } from "@/lib/mailer";
+import { recruitmentSignedEmailContent } from "@/lib/settings";
 import { creatorCopyResolved } from "@/lib/recordFiles";
 import { COMPANY } from "@/lib/company";
 import { buildRecruitmentAgreementPdf } from "@/lib/pdf/build";
@@ -116,13 +117,18 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
       await sendDocumentEmail({
         to: recipients.length ? recipients : COMPANY.email || "",
         cc: await creatorCopyResolved(agreement.createdByEmail, recipients, "recruitment", agreement.id),
-        subject: `Signed: Recruitment Agreement ${updated.number}`,
-        body: `Dear ${signerName},
-
-Thank you for signing the Recruitment Services Agreement (${updated.number}) with ${COMPANY.name}. A copy of the fully signed agreement is attached for your records.
-
-Best regards,
-${COMPANY.name}`,
+        subject: recruitmentSignedEmailContent({
+          number: updated.number,
+          signerName,
+          sender: COMPANY.name,
+          language: updated.language,
+        }).subject,
+        body: recruitmentSignedEmailContent({
+          number: updated.number,
+          signerName,
+          sender: COMPANY.name,
+          language: updated.language,
+        }).body,
         attachment: { filename: `${updated.number}-signed.pdf`, content: built.buffer },
         extraAttachments: usingUpload
           ? [

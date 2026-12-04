@@ -49,6 +49,8 @@ type Props = {
    *  forwarded to the API route so the activity timeline logs "Follow-up
    *  reminder emailed to ..." instead of the generic "Emailed to ...". */
   isFollowUp?: boolean;
+  /** Saved document language. The PDF and the draft start here. */
+  documentLanguage?: string | null;
 };
 
 type Status =
@@ -69,11 +71,15 @@ export default function SendEmailButton({
   endpoint,
   label = "Send email",
   isFollowUp = false,
+  documentLanguage,
 }: Props) {
   const t = useT();
   const appLanguage = useAppLanguage();
   const [open, setOpen] = useState(false);
-  const [pdfLanguage, setPdfLanguage] = useState<PdfDownloadLanguage>(appLanguageToPdf(appLanguage));
+  const savedLanguage = documentLanguage === "EN" || documentLanguage === "ZH_HANT" || documentLanguage === "ZH_HANS"
+    ? documentLanguage
+    : appLanguageToPdf(appLanguage);
+  const [pdfLanguage, setPdfLanguage] = useState<PdfDownloadLanguage>(savedLanguage);
   const [to, setTo] = useState(defaultTo);
   const [cc, setCc] = useState(defaultCc);
   const [subject, setSubject] = useState(defaultSubject);
@@ -247,7 +253,7 @@ export default function SendEmailButton({
                     )}
                     {defaultCc && cc.trim().toLowerCase() === defaultCc.trim().toLowerCase() && (
                       <p className="mt-1 text-xs text-ink-faint">
-                        {t("This address created the quotation. Clear the box to send with no copy, or type a different email.")}
+                        {t("This address created the document. Clear the box to send with no copy, or type a different email.")}
                       </p>
                     )}
                   </div>

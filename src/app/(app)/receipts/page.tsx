@@ -61,7 +61,7 @@ async function MoneyList({
             invoice: invoiceWhere,
           },
           include: {
-            invoice: { select: { id: true, number: true, title: true, customerName: true, customerEmail: true, total: true } },
+            invoice: { select: { id: true, number: true, title: true, customerName: true, customerEmail: true, total: true, language: true } },
           },
           orderBy: { issueDate: "desc" },
         });
@@ -129,6 +129,7 @@ async function MoneyList({
     customerEmail?: string | null;
     emailSubject?: string;
     emailBody?: string;
+    language?: string;
     detail?: string;
   };
 
@@ -159,6 +160,7 @@ async function MoneyList({
       receiptNumber: receipt.number,
       customerName: receipt.invoice?.customerName,
       customerEmail: receipt.invoice?.customerEmail,
+      language: receipt.invoice?.language,
       emailSubject: receipt.invoice
         ? receiptEmailContent({
             receiptNumber: receipt.number,
@@ -166,6 +168,7 @@ async function MoneyList({
             title: receipt.invoice.title,
             customerName: receipt.invoice.customerName,
             companyName: COMPANY.shortName || COMPANY.name,
+            language: receipt.invoice.language,
           }).subject
         : "",
       emailBody: receipt.invoice
@@ -175,6 +178,7 @@ async function MoneyList({
             title: receipt.invoice.title,
             customerName: receipt.invoice.customerName,
             companyName: COMPANY.shortName || COMPANY.name,
+            language: receipt.invoice.language,
           }).body
         : "",
     })),
@@ -276,7 +280,7 @@ async function MoneyList({
               </div>
               {row.receiptId && row.receiptNumber && (
                 <>
-                  <DownloadPdfButton url={`/api/receipts/${row.receiptId}/pdf`} />
+                  <DownloadPdfButton url={`/api/receipts/${row.receiptId}/pdf`} language={row.language} />
                   <SendEmailButton
                     kind="invoices"
                     id={row.receiptId}
@@ -284,6 +288,7 @@ async function MoneyList({
                     defaultTo={row.customerEmail || ""}
                     defaultSubject={row.emailSubject || ""}
                     defaultBody={row.emailBody || ""}
+                    documentLanguage={row.language}
                     emailValid={isValidEmail(row.customerEmail)}
                     showCc
                   />

@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { COMPANY } from "@/lib/company";
-import { isValidEmail, signedNotificationEmailContent, newInvoiceEmailContent } from "@/lib/settings";
-import { getClientIp, ensureInvoiceViewToken, invoiceViewUrlFor } from "@/lib/signing";
+import { isValidEmail, signedNotificationEmailContent } from "@/lib/settings";
+import { getClientIp } from "@/lib/signing";
 import { getPublicQuotationView } from "@/lib/publicQuotation";
-import { buildQuotationPdf, buildInvoicePdf } from "@/lib/pdf/build";
+import { buildQuotationPdf } from "@/lib/pdf/build";
 import { sendDocumentEmail } from "@/lib/mailer";
 import { creatorCopyResolved } from "@/lib/recordFiles";
-import { convertQuotationToInvoice } from "@/lib/quotationToInvoice";
 import { logActivity } from "@/lib/activity";
 
 export const runtime = "nodejs";
@@ -135,6 +134,7 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
         customerName: updated.customerName,
         signerName,
         companyName: COMPANY.shortName || COMPANY.name,
+        language: updated.language,
       });
 
       const recipients = [updated.customerEmail, signerEmail].filter(
@@ -169,51 +169,11 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
       err?.message || "The signature was saved, but the confirmation email could not be sent.";
   }
 
-  // Accepting a quotation automatically generates its invoice and emails the
-  // client a "View & Pay Invoice Online" link — mirroring how the quotation
-  // itself was sent. Failures here are reported back but never undo the
-  // signature that already succeeded above.
-  let invoiceNumber: string | null = null;
-  let invoiceEmailWarning: string | null = null;
-  try {
-    const invoice = await convertQuotationToInvoice(updated.id);
-    invoiceNumber = invoice.number;
-
-    const invoiceToken = await ensureInvoiceViewToken(invoice.id);
-    const built = await buildInvoicePdf(invoice.id);
-    if (built && invoiceToken) {
-      const { subject, body: emailBody } = newInvoiceEmailContent({
-        number: invoice.number,
-        title: invoice.title,
-        customerName: invoice.customerName,
-        companyName: COMPANY.shortName || COMPANY.name,
-        quotationNumber: updated.number,
-      });
-
-      const recipients = [invoice.customerEmail, signerEmail].filter(
-        (e, i, arr) => e && isValidEmail(e) && arr.indexOf(e) === i
-      ) as string[];
-
-      await sendDocumentEmail({
-        to: recipients.length ? recipients : COMPANY.email || "",
-        cc: await creatorCopyResolved(updated.createdByEmail, recipients, "quotation", updated.id),
-        subject,
-        body: emailBody,
-        attachment: { filename: `${invoice.number}.pdf`, content: built.buffer },
-        signingUrl: invoiceViewUrlFor(invoiceToken, request),
-        ctaLabel: "View & Pay Invoice Online",
-      });
-      await logActivity({
-        documentType: "invoice",
-        documentId: invoice.id,
-        type: "EMAIL_SENT",
-        actor: "SYSTEM",
-        description: `Invoice emailed to ${recipients.join(", ") || COMPANY.email}`,
-      });
-    }
-  } catch (err: any) {
-    invoiceEmailWarning = err?.message || "The invoice could not be generated automatically.";
-  }
+  // Signing no longer creates the invoice. An invoice needs Event or
+  // Recruitment and its date, which the client does not choose. Staff convert
+  // the signed quotation and fill that date.
+  const invoiceNumber = null;
+  const invoiceEmailWarning = null;
 
   return NextResponse.json({
     success: true,

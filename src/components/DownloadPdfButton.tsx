@@ -13,9 +13,11 @@ const CHOICES: { lang: PdfDownloadLanguage; label: string }[] = [
 
 /** Download this document as an English, Traditional Chinese, or Simplified Chinese PDF.
  *  The choice is for this file only and is not saved on the record. */
-export default function DownloadPdfButton({ url }: { url: string }) {
+export default function DownloadPdfButton({ url, language }: { url: string; language?: string | null }) {
   const t = useT();
-  const [lang, setLang] = useState<PdfDownloadLanguage>("EN");
+  const [lang, setLang] = useState<PdfDownloadLanguage>(
+    CHOICES.some((choice) => choice.lang === language) ? (language as PdfDownloadLanguage) : "EN"
+  );
 
   return (
     <div className="inline-flex items-stretch rounded-md border border-line bg-surface overflow-hidden text-sm shrink-0">

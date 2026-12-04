@@ -14,3 +14,8 @@ export function appLanguageFromRequest(request: NextRequest): AppLanguage {
 export function pdfLanguageFromRequest(request: NextRequest): PdfDownloadLanguage {
   return pdfDownloadLanguage(request.nextUrl.searchParams.get("lang")) ?? appLanguageToPdf(appLanguageFromRequest(request));
 }
+
+/** A language the user picked on this download. Missing means the saved document language. */
+export function explicitPdfLanguageFromRequest(request: NextRequest): PdfDownloadLanguage | undefined {
+  return pdfDownloadLanguage(request.nextUrl.searchParams.get("lang"));
+}

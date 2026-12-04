@@ -4,7 +4,7 @@ import { Pencil, ExternalLink, FileDown } from "lucide-react";
 import { ensureRecordColumns, prisma } from "@/lib/prisma";
 import { formatDateTime, formatDate } from "@/lib/calculations";
 import { creatorCcAddress } from "@/lib/recordFiles";
-import { isValidEmail } from "@/lib/settings";
+import { isValidEmail, recruitmentEmailContent } from "@/lib/settings";
 import { ensureRecruitmentSigningToken, recruitmentSigningUrlFromHeaders } from "@/lib/signing";
 import { getActivityTimeline } from "@/lib/activity";
 import { COMPANY } from "@/lib/company";
@@ -38,14 +38,12 @@ export default async function RecruitmentDetailPage({ params }: { params: { id: 
     "recruitment",
     agreement.id
   );
-  const emailSubject = t("Recruitment Services Agreement {number} from {company}", {
+  const email = recruitmentEmailContent({
     number: agreement.number,
-    company: COMPANY.name,
+    companyName: agreement.companyName,
+    sender: COMPANY.name,
+    language: agreement.language,
   });
-  const emailBody = t(
-    "Dear {company},\n\nPlease find attached our Recruitment Services Agreement ({number}) for your review.\n\nTo review and sign online, please use the \"Review & Sign Online\" link below — no login required.\n\nBest regards,\n{sender}",
-    { company: agreement.companyName, number: agreement.number, sender: COMPANY.name }
-  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -57,14 +55,15 @@ export default async function RecruitmentDetailPage({ params }: { params: { id: 
         meta={<p className="text-sm text-ink-muted">{agreement.companyName}</p>}
         actions={<>
           <StatusUpdater kind="recruitment" id={agreement.id} status={agreement.status} disabled={locked} />
-          <DownloadPdfButton url={`/api/recruitment/${agreement.id}/pdf`} />
+          <DownloadPdfButton url={`/api/recruitment/${agreement.id}/pdf`} language={agreement.language} />
           <SendEmailButton
             kind="recruitment"
             id={agreement.id}
             defaultTo={agreement.companyEmail}
             defaultCc={creatorCc}
-            defaultSubject={emailSubject}
-            defaultBody={emailBody}
+            defaultSubject={email.subject}
+            defaultBody={email.body}
+            documentLanguage={agreement.language}
             emailValid={isValidEmail(agreement.companyEmail)}
             showCc
           />

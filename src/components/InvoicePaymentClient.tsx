@@ -97,7 +97,7 @@ export default function InvoicePaymentClient({
           <h1 className="font-display text-2xl font-semibold text-ink">{t("Invoice {number}", { number: view.number })}</h1>
           {view.title && <p className="text-sm text-ink-muted mt-0.5">{view.title}</p>}
         </div>
-        <DownloadPdfButton url={`/api/public/invoice/${token}/pdf`} />
+        <DownloadPdfButton url={`/api/public/invoice/${token}/pdf`} language={initial.language} />
       </div>
 
       {view.paid ? (

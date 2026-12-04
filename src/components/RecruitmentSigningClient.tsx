@@ -183,7 +183,7 @@ export default function RecruitmentSigningClient({
           {t("Agreement {number} for {company}", { number: view.number, company: view.companyName })}
         </p>
         <div className="mt-1">
-          <DownloadPdfButton url={`/api/public/recruitment/${token}/pdf`} />
+          <DownloadPdfButton url={`/api/public/recruitment/${token}/pdf`} language={initial.language} />
         </div>
       </div>
 

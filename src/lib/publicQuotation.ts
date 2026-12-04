@@ -45,6 +45,7 @@ export type PublicQuotationView = {
   notes: string | null;
   terms: string | null;
   reminder: string | null;
+  language: string;
   signed: boolean;
   signable: boolean;
   signatureData: string | null;
@@ -128,6 +129,7 @@ export async function getPublicQuotationView(token: string): Promise<PublicQuota
     notes: quotation.notes,
     terms: quotation.terms,
     reminder: quotation.reminder,
+    language: quotation.language,
     signed: Boolean(quotation.signedAt),
     signable: !locked && !quotation.signedAt,
     signatureData: quotation.signatureData,

@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
       followUpSentAt: null,
       customerEmail: { not: null },
     },
-    select: { id: true, number: true, title: true, customerName: true, customerEmail: true, createdByEmail: true, createdAt: true },
+    select: { id: true, number: true, title: true, customerName: true, customerEmail: true, createdByEmail: true, createdAt: true, language: true },
   });
 
   const cutoff = Date.now() - FOLLOW_UP_AFTER_DAYS * 24 * 60 * 60 * 1000;
@@ -81,15 +81,16 @@ export async function GET(request: NextRequest) {
 
       const token = await ensureSigningToken(q.id);
       const signingUrl = token ? signingUrlFor(token, request) : undefined;
-      const subject = `Reminder: Quotation ${q.number}${q.title ? ` — ${q.title}` : ""} is awaiting your review`;
-      const body = `Dear ${q.customerName || "Customer"},
-
-This is a friendly reminder that quotation ${q.number}${q.title ? ` for ${q.title}` : ""} is still awaiting your review and signature.
-
-${signingUrl ? `To review and accept it online, please use the "Review & Sign Online" link below — no login required.` : "Please get in touch if you have any questions."}
-
-Best regards,
-${COMPANY.name}`;
+      const subject = q.language === "ZH_HANS"
+        ? `提醒：报价单 ${q.number}${q.title ? ` — ${q.title}` : ""} 仍待查阅`
+        : q.language === "ZH_HANT"
+        ? `提醒：報價單 ${q.number}${q.title ? ` — ${q.title}` : ""} 仍待查閱`
+        : `Reminder: Quotation ${q.number}${q.title ? ` — ${q.title}` : ""} is awaiting your review`;
+      const body = q.language === "ZH_HANS"
+        ? `${q.customerName || "客户"} 您好：\n\n报价单 ${q.number}${q.title ? `（${q.title}）` : ""} 仍待你查阅并签署。\n\n${signingUrl ? "请使用下方「在线查阅及签署」连结，无需登录。" : "如有问题，欢迎与我们联络。"}\n\n谢谢。\n${COMPANY.name}`
+        : q.language === "ZH_HANT"
+        ? `${q.customerName || "客戶"} 您好：\n\n報價單 ${q.number}${q.title ? `（${q.title}）` : ""} 仍待你查閱並簽署。\n\n${signingUrl ? "請使用下方「在線查閱及簽署」連結，無需登入。" : "如有問題，歡迎與我們聯絡。"}\n\n謝謝。\n${COMPANY.name}`
+        : `Dear ${q.customerName || "Customer"},\n\nThis is a friendly reminder that quotation ${q.number}${q.title ? ` for ${q.title}` : ""} is still awaiting your review and signature.\n\n${signingUrl ? `To review and accept it online, please use the "Review & Sign Online" link below — no login required.` : "Please get in touch if you have any questions."}\n\nBest regards,\n${COMPANY.name}`;
 
       const to = q.customerEmail as string;
       const copy = await creatorCopyResolved(q.createdByEmail, [to], "quotation", q.id);
