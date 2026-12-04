@@ -20,7 +20,8 @@ import ActivityTimeline from "@/components/ActivityTimeline";
 import MarkOnCalendarButton from "@/components/MarkOnCalendarButton";
 import { getEventForInvoice } from "@/lib/events";
 import { creatorCcAddress } from "@/lib/recordFiles";
-import { defaultEmailContent, followUpEmailContent, isValidEmail, receiptEmailContent } from "@/lib/settings";
+import { defaultEmailContent, followUpEmailContent, isValidEmail, receiptEmailContent, standardTermsForLanguage } from "@/lib/settings";
+import { DocumentLanguageProvider } from "@/components/DocumentLanguage";
 import { COMPANY } from "@/lib/company";
 import { ensureInvoiceViewToken, invoiceViewUrlFromHeaders } from "@/lib/signing";
 import { withParsedMultipliersList } from "@/lib/multipliers";
@@ -119,14 +120,53 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
   const token = await ensureInvoiceViewToken(invoice.id);
   const viewUrl = token ? invoiceViewUrlFromHeaders(token) : null;
 
-  const email = defaultEmailContent({
-    kind: "Invoice",
+  const emailArgs = {
+    kind: "Invoice" as const,
     number: invoice.number,
     title: invoice.title,
     customerName: invoice.customerName,
     companyName: COMPANY.shortName || COMPANY.name,
-    language: invoice.language,
-  });
+  };
+  const email = defaultEmailContent({ ...emailArgs, language: invoice.language });
+  const drafts = {
+    EN: defaultEmailContent({ ...emailArgs, language: "EN" }),
+    ZH_HANT: defaultEmailContent({ ...emailArgs, language: "ZH_HANT" }),
+    ZH_HANS: defaultEmailContent({ ...emailArgs, language: "ZH_HANS" }),
+  };
+  const followArgs = {
+    number: invoice.number,
+    title: invoice.title,
+    customerName: invoice.customerName,
+    companyName: COMPANY.shortName || COMPANY.name,
+    dueDate: invoice.dueDate,
+    overdue: isOverdueInvoice(invoice),
+  };
+  const followDrafts = {
+    EN: followUpEmailContent({ ...followArgs, language: "EN" }),
+    ZH_HANT: followUpEmailContent({ ...followArgs, language: "ZH_HANT" }),
+    ZH_HANS: followUpEmailContent({ ...followArgs, language: "ZH_HANS" }),
+  };
+  const receiptArgs = invoice.receipt
+    ? {
+        receiptNumber: invoice.receipt.number,
+        invoiceNumber: invoice.number,
+        title: invoice.title,
+        customerName: invoice.customerName,
+        companyName: COMPANY.shortName || COMPANY.name,
+      }
+    : null;
+  const receiptDrafts = receiptArgs
+    ? {
+        EN: receiptEmailContent({ ...receiptArgs, language: "EN" }),
+        ZH_HANT: receiptEmailContent({ ...receiptArgs, language: "ZH_HANT" }),
+        ZH_HANS: receiptEmailContent({ ...receiptArgs, language: "ZH_HANS" }),
+      }
+    : undefined;
+  const terms = {
+    EN: standardTermsForLanguage(invoice.terms, invoice.paymentDueDays, "EN") || "",
+    ZH_HANT: standardTermsForLanguage(invoice.terms, invoice.paymentDueDays, "ZH_HANT") || "",
+    ZH_HANS: standardTermsForLanguage(invoice.terms, invoice.paymentDueDays, "ZH_HANS") || "",
+  };
 
   // Only worth offering once the invoice has actually gone out and is still
   // awaiting payment — same gate as "Copy payment link" below, so the two
@@ -156,17 +196,10 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
           { name: payerName }
         );
 
-  const followUp = followUpEmailContent({
-    number: invoice.number,
-    title: invoice.title,
-    customerName: invoice.customerName,
-    companyName: COMPANY.shortName || COMPANY.name,
-    dueDate: invoice.dueDate,
-    overdue: isOverdueInvoice(invoice),
-    language: invoice.language,
-  });
+  const followUp = followUpEmailContent({ ...followArgs, language: invoice.language });
 
   return (
+    <DocumentLanguageProvider initial={invoice.language} texts={terms}>
     <div className="flex flex-col gap-6">
       <div>
         <PageBackHeader
@@ -204,6 +237,7 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
               defaultCc={creatorCc}
               defaultSubject={email.subject}
               defaultBody={email.body}
+              drafts={drafts}
               documentLanguage={invoice.language}
               emailValid={isValidEmail(invoice.customerEmail)}
               showCc
@@ -216,6 +250,7 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
                 defaultCc={creatorCc}
                 defaultSubject={followUp.subject}
                 defaultBody={followUp.body}
+                drafts={followDrafts}
                 documentLanguage={invoice.language}
                 emailValid={isValidEmail(invoice.customerEmail)}
                 showCc
@@ -416,6 +451,7 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
                   companyName: COMPANY.shortName || COMPANY.name,
                   language: invoice.language,
                 }).body}
+                drafts={receiptDrafts}
                 documentLanguage={invoice.language}
                 emailValid={isValidEmail(invoice.customerEmail)}
                 showCc
@@ -502,5 +538,6 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
 
       <ActivityTimeline events={timeline} />
     </div>
+    </DocumentLanguageProvider>
   );
 }

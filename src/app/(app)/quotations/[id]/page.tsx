@@ -17,7 +17,8 @@ import QuotationCommentsCard from "@/components/QuotationCommentsCard";
 import ActivityTimeline from "@/components/ActivityTimeline";
 import PageBackHeader from "@/components/PageBackHeader";
 import { creatorCcAddress } from "@/lib/recordFiles";
-import { defaultEmailContent, isValidEmail, textInDocumentLanguage } from "@/lib/settings";
+import { defaultEmailContent, isValidEmail, standardTermsForLanguage } from "@/lib/settings";
+import { DocumentLanguageProvider, DocumentLanguageTerms } from "@/components/DocumentLanguage";
 import { COMPANY } from "@/lib/company";
 import { ensureSigningToken, signingUrlFromHeaders } from "@/lib/signing";
 import { withParsedMultipliersList } from "@/lib/multipliers";
@@ -61,17 +62,30 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
     quotation.id
   );
 
-  const email = defaultEmailContent({
-    kind: "Quotation",
+  const emailArgs = {
+    kind: "Quotation" as const,
     number: quotation.number,
     title: quotation.title,
     customerName: quotation.customerName,
     companyName: COMPANY.shortName || COMPANY.name,
     signingUrl,
+  };
+  const email = defaultEmailContent({
+    ...emailArgs,
     language: quotation.language,
   });
-
+  const drafts = {
+    EN: defaultEmailContent({ ...emailArgs, language: "EN" }),
+    ZH_HANT: defaultEmailContent({ ...emailArgs, language: "ZH_HANT" }),
+    ZH_HANS: defaultEmailContent({ ...emailArgs, language: "ZH_HANS" }),
+  };
+  const terms = {
+    EN: standardTermsForLanguage(quotation.terms, quotation.paymentDueDays, "EN") || "",
+    ZH_HANT: standardTermsForLanguage(quotation.terms, quotation.paymentDueDays, "ZH_HANT") || "",
+    ZH_HANS: standardTermsForLanguage(quotation.terms, quotation.paymentDueDays, "ZH_HANS") || "",
+  };
   return (
+    <DocumentLanguageProvider initial={quotation.language} texts={terms}>
     <div className="flex flex-col gap-6">
       <PageBackHeader
         backLabel={t("All quotations")}
@@ -107,6 +121,7 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
             defaultSubject={email.subject}
             defaultBody={email.body}
             documentLanguage={quotation.language}
+            drafts={drafts}
             emailValid={isValidEmail(quotation.customerEmail)}
             showCc
             defaultCc={creatorCc}
@@ -215,7 +230,7 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
               <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-2">
                 {t("Terms")}
               </h2>
-              <p className="text-sm text-ink whitespace-pre-line">{textInDocumentLanguage(quotation.terms, quotation.language)}</p>
+              <DocumentLanguageTerms className="text-sm text-ink whitespace-pre-line" />
             </div>
           )}
         </div>
@@ -281,5 +296,6 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
 
       <ActivityTimeline events={timeline} />
     </div>
+    </DocumentLanguageProvider>
   );
 }

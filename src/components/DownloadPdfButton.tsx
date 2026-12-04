@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Download } from "lucide-react";
 import { appendPdfLanguage, type PdfDownloadLanguage } from "@/lib/pdf/language";
 import { useT } from "@/lib/i18n/client";
+import { useDocumentLanguage } from "@/components/DocumentLanguage";
 
 const CHOICES: { lang: PdfDownloadLanguage; label: string }[] = [
   { lang: "EN", label: "English" },
@@ -15,17 +16,23 @@ const CHOICES: { lang: PdfDownloadLanguage; label: string }[] = [
  *  The choice is for this file only and is not saved on the record. */
 export default function DownloadPdfButton({ url, language }: { url: string; language?: string | null }) {
   const t = useT();
+  const shared = useDocumentLanguage();
   const [lang, setLang] = useState<PdfDownloadLanguage>(
-    CHOICES.some((choice) => choice.lang === language) ? (language as PdfDownloadLanguage) : "EN"
+    shared?.language || (CHOICES.some((choice) => choice.lang === language) ? (language as PdfDownloadLanguage) : "EN")
   );
+  const selected = shared?.language || lang;
+  function choose(next: PdfDownloadLanguage) {
+    setLang(next);
+    shared?.setLanguage(next);
+  }
 
   return (
     <div className="inline-flex items-stretch rounded-md border border-line bg-surface overflow-hidden text-sm shrink-0">
       <select
         className="bg-surface px-2 py-2 text-sm text-ink outline-none cursor-pointer"
-        value={lang}
+        value={selected}
         aria-label={t("PDF language")}
-        onChange={(e) => setLang(e.target.value as PdfDownloadLanguage)}
+        onChange={(e) => choose(e.target.value as PdfDownloadLanguage)}
       >
         {CHOICES.map((choice) => (
           <option key={choice.lang} value={choice.lang}>
@@ -34,7 +41,7 @@ export default function DownloadPdfButton({ url, language }: { url: string; lang
         ))}
       </select>
       <a
-        href={appendPdfLanguage(url, lang)}
+        href={appendPdfLanguage(url, selected)}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex items-center gap-1.5 px-3 py-2 font-medium text-ink hover:bg-brand-50 border-l border-line transition-colors"

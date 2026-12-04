@@ -170,11 +170,9 @@ const toSimplifiedCN = Converter({ from: "hk", to: "cn" });
 /** Show stored terms in the document language when the saved text is the other Chinese script. */
 export function textInDocumentLanguage(text: string | null | undefined, language?: string | null): string {
   const value = text || "";
-  if (!value || (language !== "ZH_HANT" && language !== "ZH_HANS")) return value;
-  const traditional = toTraditionalHK(value).replace(/户/g, "戶");
-  const simplified = toSimplifiedCN(value);
-  if (language === "ZH_HANT" && simplified === value && traditional !== value) return traditional;
-  if (language === "ZH_HANS" && traditional === value && simplified !== value) return simplified;
+  if (!value) return value;
+  if (language === "ZH_HANT") return toTraditionalHK(value).replace(/户/g, "戶");
+  if (language === "ZH_HANS") return toSimplifiedCN(value);
   return value;
 }
 export const DEFAULT_TERMS_TEMPLATE_ZH_HANT = toTraditionalHK(DEFAULT_TERMS_TEMPLATE_ZH_HANS).replace(

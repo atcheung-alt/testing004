@@ -4,7 +4,9 @@ import { Pencil, ExternalLink, FileDown } from "lucide-react";
 import { ensureRecordColumns, prisma } from "@/lib/prisma";
 import { formatDateTime, formatDate } from "@/lib/calculations";
 import { creatorCcAddress } from "@/lib/recordFiles";
-import { isValidEmail, recruitmentEmailContent, textInDocumentLanguage } from "@/lib/settings";
+import { isValidEmail, recruitmentEmailContent } from "@/lib/settings";
+import { recruitmentTermsInLanguage } from "@/lib/pdf/build";
+import { DocumentLanguageProvider, DocumentLanguageTerms } from "@/components/DocumentLanguage";
 import { ensureRecruitmentSigningToken, recruitmentSigningUrlFromHeaders } from "@/lib/signing";
 import { getActivityTimeline } from "@/lib/activity";
 import { COMPANY } from "@/lib/company";
@@ -44,8 +46,19 @@ export default async function RecruitmentDetailPage({ params }: { params: { id: 
     sender: COMPANY.name,
     language: agreement.language,
   });
+  const drafts = {
+    EN: recruitmentEmailContent({ number: agreement.number, companyName: agreement.companyName, sender: COMPANY.name, language: "EN" }),
+    ZH_HANT: recruitmentEmailContent({ number: agreement.number, companyName: agreement.companyName, sender: COMPANY.name, language: "ZH_HANT" }),
+    ZH_HANS: recruitmentEmailContent({ number: agreement.number, companyName: agreement.companyName, sender: COMPANY.name, language: "ZH_HANS" }),
+  };
+  const terms = {
+    EN: recruitmentTermsInLanguage(agreement, "EN"),
+    ZH_HANT: recruitmentTermsInLanguage(agreement, "ZH_HANT"),
+    ZH_HANS: recruitmentTermsInLanguage(agreement, "ZH_HANS"),
+  };
 
   return (
+    <DocumentLanguageProvider initial={agreement.language} texts={terms}>
     <div className="flex flex-col gap-6">
       <PageBackHeader
         backLabel={t("All recruitments")}
@@ -64,6 +77,7 @@ export default async function RecruitmentDetailPage({ params }: { params: { id: 
             defaultSubject={email.subject}
             defaultBody={email.body}
             documentLanguage={agreement.language}
+            drafts={drafts}
             emailValid={isValidEmail(agreement.companyEmail)}
             showCc
           />
@@ -154,12 +168,11 @@ export default async function RecruitmentDetailPage({ params }: { params: { id: 
             </Link>
           )}
         </div>
-        <p className="text-sm text-ink whitespace-pre-line max-h-[600px] overflow-y-auto">
-          {textInDocumentLanguage(agreement.terms, agreement.language)}
-        </p>
+        <DocumentLanguageTerms className="text-sm text-ink whitespace-pre-line max-h-[600px] overflow-y-auto" />
       </div>
 
       <ActivityTimeline events={timeline} />
     </div>
+    </DocumentLanguageProvider>
   );
 }

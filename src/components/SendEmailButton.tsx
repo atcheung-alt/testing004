@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Mail, X, CheckCircle2, AlertCircle, Loader2, Paperclip } from "lucide-react";
 import Portal from "@/components/Portal";
 import { useAppLanguage, useT } from "@/lib/i18n/client";
 import { appLanguageToPdf } from "@/lib/i18n/language";
 import type { PdfDownloadLanguage } from "@/lib/pdf/language";
+import { useDocumentLanguage } from "@/components/DocumentLanguage";
 
 // Mirrors the limits enforced server-side in src/lib/emailAttachments.ts —
 // duplicated as literals (rather than imported) so this client component
@@ -51,6 +52,7 @@ type Props = {
   isFollowUp?: boolean;
   /** Saved document language. The PDF and the draft start here. */
   documentLanguage?: string | null;
+  drafts?: Partial<Record<PdfDownloadLanguage, { subject: string; body: string }>>;
 };
 
 type Status =
@@ -72,6 +74,7 @@ export default function SendEmailButton({
   label = "Send email",
   isFollowUp = false,
   documentLanguage,
+  drafts,
 }: Props) {
   const t = useT();
   const appLanguage = useAppLanguage();
@@ -79,7 +82,17 @@ export default function SendEmailButton({
   const savedLanguage = documentLanguage === "EN" || documentLanguage === "ZH_HANT" || documentLanguage === "ZH_HANS"
     ? documentLanguage
     : appLanguageToPdf(appLanguage);
-  const [pdfLanguage, setPdfLanguage] = useState<PdfDownloadLanguage>(savedLanguage);
+  const shared = useDocumentLanguage();
+  const [pdfLanguage, setPdfLanguage] = useState<PdfDownloadLanguage>(shared?.language || savedLanguage);
+  useEffect(() => {
+    if (!shared?.language) return;
+    setPdfLanguage(shared.language);
+    const draft = drafts?.[shared.language];
+    if (draft) {
+      setSubject(draft.subject);
+      setBody(draft.body);
+    }
+  }, [shared?.language, drafts]);
   const [to, setTo] = useState(defaultTo);
   const [cc, setCc] = useState(defaultCc);
   const [subject, setSubject] = useState(defaultSubject);

@@ -65,6 +65,20 @@ function asRecruitmentLanguage(value?: string | null): RecruitmentLanguage {
 
 /** Re-render a recruitment agreement's standard terms in another language.
  *  Hand-edited clause text is left as stored. */
+export function recruitmentTermsInLanguage(
+  agreement: {
+    terms: string;
+    language: string;
+    companyName: string;
+    paymentDueDays: number;
+    feeScalePermanent: string;
+    feeScaleContract: string;
+  },
+  language?: string | null
+): string {
+  return recruitmentTermsForLanguage(agreement, language || agreement.language);
+}
+
 function recruitmentTermsForLanguage(
   agreement: {
     terms: string;
