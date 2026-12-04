@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
-import { textInDocumentLanguage } from "@/lib/settings";
 import { getEffectiveCompany } from "@/lib/appSettings";
 import { logClientView } from "@/lib/activity";
+import { recruitmentTermsInLanguage } from "@/lib/pdf/build";
+import { pdfDownloadLanguage, type PdfDownloadLanguage } from "@/lib/pdf/language";
 
 export type PublicRecruitmentView = {
   id: string;
@@ -11,6 +12,7 @@ export type PublicRecruitmentView = {
   createdAt: string;
   terms: string;
   language: string;
+  termsByLanguage: Record<PdfDownloadLanguage, string>;
   signed: boolean;
   signable: boolean;
   signerName: string | null;
@@ -38,7 +40,10 @@ export type PublicRecruitmentView = {
  * render. No authentication — the random signing token itself is the
  * access control, same as the quotation signing flow.
  */
-export async function getPublicRecruitmentView(token: string): Promise<PublicRecruitmentView | null> {
+export async function getPublicRecruitmentView(
+  token: string,
+  language?: string | null
+): Promise<PublicRecruitmentView | null> {
   const agreement = await prisma.recruitmentAgreement.findUnique({
     where: { signingToken: token },
   });
@@ -48,6 +53,12 @@ export async function getPublicRecruitmentView(token: string): Promise<PublicRec
 
   const locked = agreement.status === "CANCELLED";
   const company = await getEffectiveCompany();
+  const chosen = pdfDownloadLanguage(language) || pdfDownloadLanguage(agreement.language) || "EN";
+  const termsByLanguage = {
+    EN: recruitmentTermsInLanguage(agreement, "EN"),
+    ZH_HANT: recruitmentTermsInLanguage(agreement, "ZH_HANT"),
+    ZH_HANS: recruitmentTermsInLanguage(agreement, "ZH_HANS"),
+  };
 
   return {
     id: agreement.id,
@@ -55,8 +66,9 @@ export async function getPublicRecruitmentView(token: string): Promise<PublicRec
     companyName: agreement.companyName,
     status: agreement.status,
     createdAt: agreement.createdAt.toISOString(),
-    terms: textInDocumentLanguage(agreement.terms, agreement.language),
-    language: agreement.language,
+    terms: termsByLanguage[chosen],
+    language: chosen,
+    termsByLanguage,
     signed: Boolean(agreement.signedAt),
     signable: !locked && !agreement.signedAt,
     signerName: agreement.signerName,

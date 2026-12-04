@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import PublicSignaturePad from "@/components/PublicSignaturePad";
 import DownloadPdfButton from "@/components/DownloadPdfButton";
+import { DocumentLanguageTerms } from "@/components/DocumentLanguage";
 import CompanyLogo from "@/components/CompanyLogo";
 import { formatDate } from "@/lib/calculations";
 import type { PublicRecruitmentView } from "@/lib/publicRecruitment";
@@ -188,7 +189,7 @@ export default function RecruitmentSigningClient({
       </div>
 
       <div className="card p-5 sm:p-6">
-        <p className="text-sm text-ink whitespace-pre-line max-h-[500px] overflow-y-auto">{view.terms}</p>
+        <DocumentLanguageTerms className="text-sm text-ink whitespace-pre-line max-h-[500px] overflow-y-auto" />
       </div>
 
       {view.signable ? (

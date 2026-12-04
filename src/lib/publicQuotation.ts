@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { textInDocumentLanguage } from "@/lib/settings";
+import { standardReminderForLanguage, standardTermsForLanguage } from "@/lib/settings";
+import { pdfDownloadLanguage, type PdfDownloadLanguage } from "@/lib/pdf/language";
 import { getEffectiveCompany } from "@/lib/appSettings";
 import { normalizeMultipliers, MultiplierFactor } from "@/lib/multipliers";
 import { normalizeFees, Fee } from "@/lib/fees";
@@ -47,6 +48,8 @@ export type PublicQuotationView = {
   terms: string | null;
   reminder: string | null;
   language: string;
+  termsByLanguage: Record<PdfDownloadLanguage, string>;
+  reminderByLanguage: Record<PdfDownloadLanguage, string>;
   signed: boolean;
   signable: boolean;
   signatureData: string | null;
@@ -77,7 +80,10 @@ export type PublicQuotationView = {
  * the /sign/[token] page's server-side initial render. No authentication —
  * the random signing token is the access control.
  */
-export async function getPublicQuotationView(token: string): Promise<PublicQuotationView | null> {
+export async function getPublicQuotationView(
+  token: string,
+  language?: string | null
+): Promise<PublicQuotationView | null> {
   const quotation = await prisma.quotation.findUnique({
     where: { signingToken: token },
     include: {
@@ -91,6 +97,17 @@ export async function getPublicQuotationView(token: string): Promise<PublicQuota
 
   const locked = quotation.status === "CONVERTED";
   const company = await getEffectiveCompany();
+  const chosen = pdfDownloadLanguage(language) || pdfDownloadLanguage(quotation.language) || "EN";
+  const termsByLanguage = {
+    EN: standardTermsForLanguage(quotation.terms, quotation.paymentDueDays, "EN") || "",
+    ZH_HANT: standardTermsForLanguage(quotation.terms, quotation.paymentDueDays, "ZH_HANT") || "",
+    ZH_HANS: standardTermsForLanguage(quotation.terms, quotation.paymentDueDays, "ZH_HANS") || "",
+  };
+  const reminderByLanguage = {
+    EN: standardReminderForLanguage(quotation.reminder, "EN") || "",
+    ZH_HANT: standardReminderForLanguage(quotation.reminder, "ZH_HANT") || "",
+    ZH_HANS: standardReminderForLanguage(quotation.reminder, "ZH_HANS") || "",
+  };
   const items = quotation.items.map((i) => ({
     name: i.name,
     description: i.description,
@@ -128,9 +145,11 @@ export async function getPublicQuotationView(token: string): Promise<PublicQuota
     taxAmount: quotation.taxAmount,
     total: quotation.total,
     notes: quotation.notes,
-    terms: textInDocumentLanguage(quotation.terms, quotation.language),
-    reminder: quotation.reminder,
-    language: quotation.language,
+    terms: termsByLanguage[chosen],
+    reminder: reminderByLanguage[chosen],
+    language: chosen,
+    termsByLanguage,
+    reminderByLanguage,
     signed: Boolean(quotation.signedAt),
     signable: !locked && !quotation.signedAt,
     signatureData: quotation.signatureData,

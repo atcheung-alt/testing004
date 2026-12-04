@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import DocumentItemsTable from "@/components/DocumentItemsTable";
 import DownloadPdfButton from "@/components/DownloadPdfButton";
+import { DocumentLanguageReminder, DocumentLanguageTerms } from "@/components/DocumentLanguage";
 import PublicSignaturePad from "@/components/PublicSignaturePad";
 import CompanyLogo from "@/components/CompanyLogo";
 import { formatDate } from "@/lib/calculations";
@@ -435,7 +436,7 @@ export default function QuotationSigningClient({
               <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-2">
                 {t("Reminder")}
               </h2>
-              <p className="text-sm text-ink whitespace-pre-line">{view.reminder}</p>
+              <DocumentLanguageReminder className="text-sm text-ink whitespace-pre-line" />
             </div>
           )}
 
@@ -444,7 +445,7 @@ export default function QuotationSigningClient({
               <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-2">
                 {t("Terms & conditions")}
               </h2>
-              <p className="text-sm text-ink whitespace-pre-line">{view.terms}</p>
+              <DocumentLanguageTerms className="text-sm text-ink whitespace-pre-line" />
             </div>
           )}
 

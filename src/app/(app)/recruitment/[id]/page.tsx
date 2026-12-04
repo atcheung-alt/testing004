@@ -6,7 +6,7 @@ import { formatDateTime, formatDate } from "@/lib/calculations";
 import { creatorCcAddress } from "@/lib/recordFiles";
 import { isValidEmail, recruitmentEmailContent } from "@/lib/settings";
 import { recruitmentTermsInLanguage } from "@/lib/pdf/build";
-import { DocumentLanguageProvider, DocumentLanguageTerms } from "@/components/DocumentLanguage";
+import { DocumentLanguageLink, DocumentLanguageProvider, DocumentLanguageTerms } from "@/components/DocumentLanguage";
 import { ensureRecruitmentSigningToken, recruitmentSigningUrlFromHeaders } from "@/lib/signing";
 import { getActivityTimeline } from "@/lib/activity";
 import { COMPANY } from "@/lib/company";
@@ -163,9 +163,9 @@ export default async function RecruitmentDetailPage({ params }: { params: { id: 
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-display text-lg font-semibold">{t("Terms of Business")}</h2>
           {signingUrl && (
-            <Link href={signingUrl} target="_blank" className="text-sm text-brand-500 hover:underline flex items-center gap-1">
+            <DocumentLanguageLink href={signingUrl} className="text-sm text-brand-500 hover:underline flex items-center gap-1">
               {t("View public signing page")} <ExternalLink size={13} />
-            </Link>
+            </DocumentLanguageLink>
           )}
         </div>
         <DocumentLanguageTerms className="text-sm text-ink whitespace-pre-line max-h-[600px] overflow-y-auto" />

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ShieldAlert } from "lucide-react";
 import { getPublicRecruitmentView } from "@/lib/publicRecruitment";
 import RecruitmentSigningClient from "@/components/RecruitmentSigningClient";
+import { DocumentLanguageProvider } from "@/components/DocumentLanguage";
 import { COMPANY } from "@/lib/company";
 import { getT } from "@/lib/i18n/server";
 
@@ -25,9 +26,15 @@ export async function generateMetadata({
   };
 }
 
-export default async function SignRecruitmentAgreementPage({ params }: { params: { token: string } }) {
+export default async function SignRecruitmentAgreementPage({
+  params,
+  searchParams,
+}: {
+  params: { token: string };
+  searchParams: { lang?: string };
+}) {
   const t = getT();
-  const view = await getPublicRecruitmentView(params.token);
+  const view = await getPublicRecruitmentView(params.token, searchParams.lang);
 
   if (!view) {
     return (
@@ -46,5 +53,9 @@ export default async function SignRecruitmentAgreementPage({ params }: { params:
     );
   }
 
-  return <RecruitmentSigningClient token={params.token} initial={view} />;
+  return (
+    <DocumentLanguageProvider initial={view.language} texts={view.termsByLanguage}>
+      <RecruitmentSigningClient token={params.token} initial={view} />
+    </DocumentLanguageProvider>
+  );
 }

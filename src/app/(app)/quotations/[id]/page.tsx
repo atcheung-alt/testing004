@@ -18,7 +18,7 @@ import ActivityTimeline from "@/components/ActivityTimeline";
 import PageBackHeader from "@/components/PageBackHeader";
 import { creatorCcAddress } from "@/lib/recordFiles";
 import { defaultEmailContent, isValidEmail, standardTermsForLanguage } from "@/lib/settings";
-import { DocumentLanguageProvider, DocumentLanguageTerms } from "@/components/DocumentLanguage";
+import { DocumentLanguageLink, DocumentLanguageProvider, DocumentLanguageTerms } from "@/components/DocumentLanguage";
 import { COMPANY } from "@/lib/company";
 import { ensureSigningToken, signingUrlFromHeaders } from "@/lib/signing";
 import { withParsedMultipliersList } from "@/lib/multipliers";
@@ -284,9 +284,9 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
             {t("Not signed yet.")}{" "}
             {signingUrl && (
               <>
-                <Link href={signingUrl} target="_blank" className="text-brand-600 hover:underline">
+                <DocumentLanguageLink href={signingUrl} className="text-brand-600 hover:underline">
                   {t("Share the signing link")}
-                </Link>
+                </DocumentLanguageLink>
                 {t(" with the client, or use “Send email” above.")}
               </>
             )}
