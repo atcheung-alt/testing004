@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { textInDocumentLanguage } from "@/lib/settings";
 import { getEffectiveCompany } from "@/lib/appSettings";
 import { normalizeMultipliers, MultiplierFactor } from "@/lib/multipliers";
 import { normalizeFees, Fee } from "@/lib/fees";
@@ -113,7 +114,7 @@ export async function getPublicInvoiceView(token: string): Promise<PublicInvoice
     total: invoice.total,
     paymentDueDays: invoice.paymentDueDays,
     notes: invoice.notes,
-    terms: invoice.terms,
+    terms: textInDocumentLanguage(invoice.terms, invoice.language),
     reminder: invoice.reminder,
     language: invoice.language,
     payable: invoice.status === "UNPAID",

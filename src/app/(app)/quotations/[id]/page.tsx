@@ -17,7 +17,7 @@ import QuotationCommentsCard from "@/components/QuotationCommentsCard";
 import ActivityTimeline from "@/components/ActivityTimeline";
 import PageBackHeader from "@/components/PageBackHeader";
 import { creatorCcAddress } from "@/lib/recordFiles";
-import { defaultEmailContent, isValidEmail } from "@/lib/settings";
+import { defaultEmailContent, isValidEmail, textInDocumentLanguage } from "@/lib/settings";
 import { COMPANY } from "@/lib/company";
 import { ensureSigningToken, signingUrlFromHeaders } from "@/lib/signing";
 import { withParsedMultipliersList } from "@/lib/multipliers";
@@ -215,7 +215,7 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
               <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted mb-2">
                 {t("Terms")}
               </h2>
-              <p className="text-sm text-ink whitespace-pre-line">{quotation.terms}</p>
+              <p className="text-sm text-ink whitespace-pre-line">{textInDocumentLanguage(quotation.terms, quotation.language)}</p>
             </div>
           )}
         </div>

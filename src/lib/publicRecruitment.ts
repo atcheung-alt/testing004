@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { textInDocumentLanguage } from "@/lib/settings";
 import { getEffectiveCompany } from "@/lib/appSettings";
 import { logClientView } from "@/lib/activity";
 
@@ -54,7 +55,7 @@ export async function getPublicRecruitmentView(token: string): Promise<PublicRec
     companyName: agreement.companyName,
     status: agreement.status,
     createdAt: agreement.createdAt.toISOString(),
-    terms: agreement.terms,
+    terms: textInDocumentLanguage(agreement.terms, agreement.language),
     language: agreement.language,
     signed: Boolean(agreement.signedAt),
     signable: !locked && !agreement.signedAt,

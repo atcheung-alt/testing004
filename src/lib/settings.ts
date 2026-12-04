@@ -165,6 +165,18 @@ export const DEFAULT_REMINDER_TEMPLATE_ZH_HANS = `• 请于到期日前完成�
 // cn->hk table never converts 户 even inside 客户, so a single global
 // replace after conversion is applied here too).
 const toTraditionalHK = Converter({ from: "cn", to: "hk" });
+const toSimplifiedCN = Converter({ from: "hk", to: "cn" });
+
+/** Show stored terms in the document language when the saved text is the other Chinese script. */
+export function textInDocumentLanguage(text: string | null | undefined, language?: string | null): string {
+  const value = text || "";
+  if (!value || (language !== "ZH_HANT" && language !== "ZH_HANS")) return value;
+  const traditional = toTraditionalHK(value).replace(/户/g, "戶");
+  const simplified = toSimplifiedCN(value);
+  if (language === "ZH_HANT" && simplified === value && traditional !== value) return traditional;
+  if (language === "ZH_HANS" && traditional === value && simplified !== value) return simplified;
+  return value;
+}
 export const DEFAULT_TERMS_TEMPLATE_ZH_HANT = toTraditionalHK(DEFAULT_TERMS_TEMPLATE_ZH_HANS).replace(
   /户/g,
   "戶"
@@ -214,7 +226,7 @@ export function standardTermsForLanguage(
   const matchesStandard = VALID_DOCUMENT_LANGUAGES.some((lang) =>
     sameDocumentText(stored, renderTerms(DEFAULT_TERMS_TEMPLATES[lang], paymentDueDays))
   );
-  if (!matchesStandard) return stored;
+  if (!matchesStandard) return textInDocumentLanguage(stored, target);
   return renderTerms(DEFAULT_TERMS_TEMPLATES[target], paymentDueDays);
 }
 
@@ -228,7 +240,7 @@ export function standardReminderForLanguage(
   const matchesStandard = VALID_DOCUMENT_LANGUAGES.some((lang) =>
     sameDocumentText(stored, DEFAULT_REMINDER_TEMPLATES[lang])
   );
-  if (!matchesStandard) return stored;
+  if (!matchesStandard) return textInDocumentLanguage(stored, target);
   return DEFAULT_REMINDER_TEMPLATES[target];
 }
 

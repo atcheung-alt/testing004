@@ -14,7 +14,7 @@ import { PAY_BASIS_LABELS, PAY_BASIS_UNIT_LABELS, periodLabel } from "@/lib/payr
 import { EMPLOYMENT_TYPE_LABELS } from "@/lib/employees";
 import { greetingName, contractDocumentTitleFor } from "@/lib/employeeContractTerms";
 import { computeTotals } from "@/lib/calculations";
-import { standardReminderForLanguage, standardTermsForLanguage } from "@/lib/settings";
+import { standardReminderForLanguage, standardTermsForLanguage, textInDocumentLanguage } from "@/lib/settings";
 import {
   buildFeeScaleTables,
   DEFAULT_FEE_SCALE_CONTRACT,
@@ -76,8 +76,7 @@ function recruitmentTermsForLanguage(
   },
   override?: string | null
 ): string {
-  if (!override) return agreement.terms;
-  const target = asRecruitmentLanguage(override);
+  const target = asRecruitmentLanguage(override || agreement.language);
   const rows = {
     permanent: normalizeFeeScaleRows(agreement.feeScalePermanent, DEFAULT_FEE_SCALE_PERMANENT),
     contract: normalizeFeeScaleRows(agreement.feeScaleContract, DEFAULT_FEE_SCALE_CONTRACT),
@@ -93,7 +92,7 @@ function recruitmentTermsForLanguage(
       )
     )
   );
-  if (!matchesStandard) return agreement.terms;
+  if (!matchesStandard) return textInDocumentLanguage(agreement.terms, target);
   return renderRecruitmentTerms(
     RECRUITMENT_TERMS_TEMPLATES[target],
     agreement.companyName,

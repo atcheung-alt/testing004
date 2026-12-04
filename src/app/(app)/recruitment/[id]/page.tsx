@@ -4,7 +4,7 @@ import { Pencil, ExternalLink, FileDown } from "lucide-react";
 import { ensureRecordColumns, prisma } from "@/lib/prisma";
 import { formatDateTime, formatDate } from "@/lib/calculations";
 import { creatorCcAddress } from "@/lib/recordFiles";
-import { isValidEmail, recruitmentEmailContent } from "@/lib/settings";
+import { isValidEmail, recruitmentEmailContent, textInDocumentLanguage } from "@/lib/settings";
 import { ensureRecruitmentSigningToken, recruitmentSigningUrlFromHeaders } from "@/lib/signing";
 import { getActivityTimeline } from "@/lib/activity";
 import { COMPANY } from "@/lib/company";
@@ -155,7 +155,7 @@ export default async function RecruitmentDetailPage({ params }: { params: { id: 
           )}
         </div>
         <p className="text-sm text-ink whitespace-pre-line max-h-[600px] overflow-y-auto">
-          {agreement.terms}
+          {textInDocumentLanguage(agreement.terms, agreement.language)}
         </p>
       </div>
 

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { textInDocumentLanguage } from "@/lib/settings";
 import { getEffectiveCompany } from "@/lib/appSettings";
 import { normalizeMultipliers, MultiplierFactor } from "@/lib/multipliers";
 import { normalizeFees, Fee } from "@/lib/fees";
@@ -127,7 +128,7 @@ export async function getPublicQuotationView(token: string): Promise<PublicQuota
     taxAmount: quotation.taxAmount,
     total: quotation.total,
     notes: quotation.notes,
-    terms: quotation.terms,
+    terms: textInDocumentLanguage(quotation.terms, quotation.language),
     reminder: quotation.reminder,
     language: quotation.language,
     signed: Boolean(quotation.signedAt),
