@@ -46,6 +46,20 @@ export function isOutsideColleague(companyName: string | null | undefined) {
   return !isInternalCompanyName(name);
 }
 
+/** HR Plus, and a colleague with no company selected, can get a contract
+ *  without the three leave-link boxes. Any other company has to fill them. */
+export function outsideContractBlocked(employee: {
+  company?: { name?: string | null } | null;
+  leaveColleagueEmail?: string | null;
+  lineManagerName?: string | null;
+  lineManagerEmail?: string | null;
+}) {
+  return (
+    isOutsideColleague(employee.company?.name) &&
+    !(employee.leaveColleagueEmail && employee.lineManagerName && employee.lineManagerEmail)
+  );
+}
+
 export function leaveFileResponse(dataUrl: string | null | undefined, name: string | null | undefined) {
   const match = String(dataUrl || "").match(/^data:([^;,]+);base64,([\s\S]+)$/);
   if (!match) return null;

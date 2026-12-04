@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth";
 import { employeeContractFieldsFrom, trimmedOrNull } from "@/lib/employeeContract";
 import { getContractPrerequisiteIssues } from "@/lib/employees";
+import { outsideContractBlocked } from "@/lib/outsideLeave";
 import { logActivity } from "@/lib/activity";
 import { syncEmployeeContractToDrive } from "@/lib/driveSync";
 
@@ -22,7 +23,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
   const employee = await prisma.employee.findUnique({
     where: { id: params.id },
-    include: { contract: true },
+    include: { contract: true, company: { select: { name: true } } },
   });
   if (!employee) {
     return NextResponse.json({ error: "Employee not found." }, { status: 404 });
@@ -37,6 +38,13 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
   // Same prerequisites the employee detail page checks before it even shows
   // a "Create contract" link — enforced here too so a direct API call can't
   // skip past them.
+  if (!employee.contract && outsideContractBlocked(employee)) {
+    return NextResponse.json(
+      { error: "Fill in the colleague email, line manager name, and line manager email before creating the contract." },
+      { status: 409 }
+    );
+  }
+
   if (!employee.contract) {
     const issues = getContractPrerequisiteIssues(employee);
     if (issues.length > 0) {
@@ -176,10 +184,16 @@ export async function DELETE(_request: NextRequest, { params }: { params: { id: 
 
   const employee = await prisma.employee.findUnique({
     where: { id: params.id },
-    include: { contract: true },
+    include: { contract: true, company: { select: { name: true } } },
   });
   if (!employee || !employee.contract) {
     return NextResponse.json({ error: "This employee has no contract to delete." }, { status: 404 });
+  }
+  if (outsideContractBlocked(employee)) {
+    return NextResponse.json(
+      { error: "Fill in the colleague email, line manager name, and line manager email before creating the contract." },
+      { status: 409 }
+    );
   }
 
   await prisma.employeeContract.delete({ where: { id: employee.contract.id } });

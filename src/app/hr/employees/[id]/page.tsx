@@ -36,7 +36,7 @@ import { defaultTimesheetPeriod, sheetsForEmployee, timesheetBasis } from "@/lib
 import EmployeeTimesheetCard from "@/components/EmployeeTimesheetCard";
 import { getT } from "@/lib/i18n/server";
 import OutsideLeaveCard from "@/components/OutsideLeaveCard";
-import { ensureOutsideLeaveColumns, isOutsideColleague } from "@/lib/outsideLeave";
+import { ensureOutsideLeaveColumns, isOutsideColleague, outsideContractBlocked } from "@/lib/outsideLeave";
 import { ensureContractSignColumns, remindUnsignedContract } from "@/lib/employeeContract";
 
 export const dynamic = "force-dynamic";
@@ -404,13 +404,13 @@ export default async function EmployeeDetailPage({ params }: { params: { id: str
             </div>
             <ContractDriveUpload employeeId={employee.id} fileUrl={employee.contractFileDriveUrl} />
 
-            {!contract && isOutsideColleague(employee.company?.name) && !(employee.leaveColleagueEmail && employee.lineManagerName && employee.lineManagerEmail) && (
+            {!contract && outsideContractBlocked(employee) && (
               <p className="text-sm text-amber-600">
                 {t("Fill in the colleague email, line manager name, and line manager email before creating the contract.")}
               </p>
             )}
 
-            {!contract && !(isOutsideColleague(employee.company?.name) && !(employee.leaveColleagueEmail && employee.lineManagerName && employee.lineManagerEmail)) && (() => {
+            {!contract && !outsideContractBlocked(employee) && (() => {
               const issues = getContractPrerequisiteIssues(employee);
               return issues.length > 0 ? (
                 <div className="flex flex-col gap-2">
@@ -446,7 +446,7 @@ export default async function EmployeeDetailPage({ params }: { params: { id: str
                     <Pencil size={15} /> {t("Edit")}
                   </Link>
                   <DownloadPdfButton url={`/api/employees/${employee.id}/contract/pdf`} />
-                  {isOutsideColleague(employee.company?.name) && !(employee.leaveColleagueEmail && employee.lineManagerName && employee.lineManagerEmail) ? (
+                  {outsideContractBlocked(employee) ? (
                     <p className="text-sm text-amber-600 w-full">{t("Fill in the three leave-link boxes before sending the contract.")}</p>
                   ) : (
                   <SendEmailButton
@@ -561,7 +561,13 @@ export default async function EmployeeDetailPage({ params }: { params: { id: str
               </div>
             )}
 
-            {contract && (
+            {contract && outsideContractBlocked(employee) && (
+              <p className="mt-4 pt-4 border-t border-line text-sm text-amber-600">
+                {t("Fill in the colleague email, line manager name, and line manager email before creating the contract.")}
+              </p>
+            )}
+
+            {contract && !outsideContractBlocked(employee) && (
               <div className="mt-4 pt-4 border-t border-line">
                 <DeleteButton
                   url={`/api/employees/${employee.id}/contract`}

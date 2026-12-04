@@ -8,7 +8,7 @@ import { ensureEmployeeContractSigningToken, employeeContractSigningUrlFor } fro
 import { contractDocumentTitleFor } from "@/lib/employeeContractTerms";
 import { extraAttachmentsFrom } from "@/lib/emailAttachments";
 import { logActivity } from "@/lib/activity";
-import { isOutsideColleague } from "@/lib/outsideLeave";
+import { outsideContractBlocked } from "@/lib/outsideLeave";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureContractSignColumns } from "@/lib/employeeContract";
 import { formatDate } from "@/lib/calculations";
@@ -36,8 +36,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
   }
 
   if (
-    isOutsideColleague(employee.company?.name) &&
-    !(employee.leaveColleagueEmail && employee.lineManagerName && employee.lineManagerEmail)
+    outsideContractBlocked(employee)
   ) {
     return NextResponse.json(
       { error: "Fill in the colleague email, line manager name, and line manager email before sending the contract." },
